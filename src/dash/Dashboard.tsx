@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '../supabaseClient'
 import { AuthGate, CategoryCard, ExpenseTable, TopNav } from './shared'
-import { brl, categoryStats, fetchRange, limitColor, pad, ymd } from './utils'
+import { brl, categoryStats, fetchMonthPlan, fetchRange, limitColor, pad, ymd } from './utils'
 import type { Expense } from './utils'
 
 export default function Dashboard() {
@@ -14,6 +14,7 @@ function DashboardContent() {
   const [month, setMonth] = useState(now.getMonth())
   const [expenses, setExpenses] = useState<Expense[]>([])
   const [prevTotal, setPrevTotal] = useState(0)
+  const [plannedTotal, setPlannedTotal] = useState(0)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [catFilter, setCatFilter] = useState('')
@@ -29,13 +30,15 @@ function DashboardContent() {
         const py = month === 0 ? year - 1 : year
         const pm = month === 0 ? 11 : month - 1
         const pDays = new Date(py, pm + 1, 0).getDate()
-        const [cur, prev] = await Promise.all([
+        const [cur, prev, plan] = await Promise.all([
           fetchRange(ymd(year, month, 1), ymd(year, month, daysInMonth)),
           fetchRange(ymd(py, pm, 1), ymd(py, pm, pDays)),
+          fetchMonthPlan(year, month + 1),
         ])
         if (cancelled) return
         setExpenses(cur)
         setPrevTotal(prev.reduce((s, e) => s + Number(e.amount), 0))
+        setPlannedTotal(plan.reduce((s, p) => s + Number(p.planned_amount), 0))
       } catch (e) {
         if (!cancelled) setError((e as Error).message)
       } finally {
@@ -126,6 +129,18 @@ function DashboardContent() {
           <div className="kpi-value">{expenses.length}</div>
           <div className="kpi-sub">{stats.catList.length} categorias</div>
         </div>
+        {plannedTotal > 0 && (
+          <div className="card">
+            <h3>Orçamento do mês</h3>
+            <div className="kpi-value" style={{ color: limitColor(stats.total) }}>
+              {Math.round((stats.total / plannedTotal) * 100)}%
+            </div>
+            <div className="kpi-sub">{brl(stats.total)} de {brl(plannedTotal)} planejados</div>
+            <div style={{ background: 'var(--border-color, #333)', borderRadius: 99, height: 4, marginTop: '0.5rem', overflow: 'hidden' }}>
+              <div style={{ height: '100%', borderRadius: 99, width: `${Math.min((stats.total / plannedTotal) * 100, 100)}%`, background: limitColor(stats.total), transition: 'width 0.4s' }} />
+            </div>
+          </div>
+        )}
       </div>
 
       <div className="grid2" style={{ opacity: loading ? 0.5 : 1 }}>

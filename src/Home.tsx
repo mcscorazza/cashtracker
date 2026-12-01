@@ -65,7 +65,7 @@ export default function Home() {
   async function fetchRecentExpenses() {
     const { data } = await supabase
       .from('cash_expenses')
-      .select('id, amount, description, expense_date, categories(name, icon)')
+      .select('id, amount, description, expense_date, categories:cash_categories(name, icon)')
       .order('created_at', { ascending: false })
       .limit(10)
     if (data) setRecentExpenses(data as unknown as RecentExpense[])

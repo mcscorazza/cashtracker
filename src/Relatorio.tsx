@@ -56,7 +56,7 @@ export default function Relatorio() {
 
       const { data, error } = await supabase
         .from('cash_expenses')
-        .select('amount, description, expense_date, categories(name, icon)')
+        .select('amount, description, expense_date, categories:cash_categories(name, icon)')
         .gte('expense_date', startStr)
         .lte('expense_date', endStr)
         .order('expense_date', { ascending: false })

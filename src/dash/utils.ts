@@ -32,13 +32,25 @@ export function limitColor(total: number) {
 export async function fetchRange(start: string, end: string): Promise<Expense[]> {
   const { data, error } = await supabase
     .from('cash_expenses')
-    .select('id, amount, description, expense_date, categories(name, icon)')
+    .select('id, amount, description, expense_date, categories:cash_categories(name, icon)')
     .gte('expense_date', start)
     .lte('expense_date', end)
     .order('expense_date', { ascending: false })
     .limit(5000)
   if (error) throw error
   return (data ?? []) as unknown as Expense[]
+}
+
+export type PlanEntry = { category_id: string; planned_amount: number }
+
+export async function fetchMonthPlan(year: number, month: number): Promise<PlanEntry[]> {
+  const { data, error } = await supabase
+    .from('cash_monthly_plans')
+    .select('category_id, planned_amount')
+    .eq('year', year)
+    .eq('month', month)
+  if (error) throw error
+  return (data ?? []) as PlanEntry[]
 }
 
 export function categoryStats(expenses: Expense[]): CatStat[] {
