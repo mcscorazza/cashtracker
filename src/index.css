@@ -4,10 +4,9 @@
   --surface-color: #1e1e1e;
   --text-main: #e0e0e0;
   --text-muted: #585858;
-  --accent-color: #7a00aa;
-  /* Azul moderno */
-  --border-color: #333333;
-  --danger-color: #863434;
+  --accent-color: #3b82f6;
+  --border-color: #2e2e2e;
+  --danger-color: #ef4444;
 }
 
 body {
