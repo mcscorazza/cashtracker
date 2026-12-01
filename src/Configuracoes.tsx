@@ -27,7 +27,7 @@ export default function Configuracoes() {
   }, [])
 
   async function fetchCategories() {
-    const { data, error } = await supabase.from('categories').select('*').order('name')
+    const { data, error } = await supabase.from('cash_categories').select('*').order('name')
     if (data) setCategories(data)
     if (error) toast('Erro ao carregar categorias: ' + error.message, 'error')
   }
@@ -43,7 +43,7 @@ export default function Configuracoes() {
     e.preventDefault()
     setLoading(true)
 
-    const { error } = await supabase.from('categories').insert([{ name, icon }])
+    const { error } = await supabase.from('cash_categories').insert([{ name, icon }])
 
     setLoading(false)
     if (error) {
@@ -58,7 +58,7 @@ export default function Configuracoes() {
   async function handleDeleteCategory(id: string) {
     if (!window.confirm('Tem certeza que deseja excluir esta categoria?')) return
 
-    const { error } = await supabase.from('categories').delete().eq('id', id)
+    const { error } = await supabase.from('cash_categories').delete().eq('id', id)
     if (error) {
       toast('Erro ao excluir: ' + error.message, 'error')
     } else {

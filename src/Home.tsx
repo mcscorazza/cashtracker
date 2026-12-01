@@ -27,7 +27,10 @@ export default function Home() {
   const [loading, setLoading] = useState(false)
   const [isOnline, setIsOnline] = useState(navigator.onLine)
 
-  const getToday = () => new Date().toISOString().split('T')[0]
+  const getToday = () => {
+    const d = new Date()
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  }
 
   const [expenseDate, setExpenseDate] = useState(getToday())
   const [showDatePicker, setShowDatePicker] = useState(false)
@@ -54,14 +57,14 @@ export default function Home() {
   }, [])
 
   async function fetchCategories() {
-    const { data, error } = await supabase.from('categories').select('*').order('name')
+    const { data, error } = await supabase.from('cash_categories').select('*').order('name')
     if (data) setCategories(data)
     if (error) toast('Erro ao carregar categorias: ' + error.message, 'error')
   }
 
   async function fetchRecentExpenses() {
     const { data } = await supabase
-      .from('expenses')
+      .from('cash_expenses')
       .select('id, amount, description, expense_date, categories(name, icon)')
       .order('created_at', { ascending: false })
       .limit(10)
@@ -77,7 +80,7 @@ export default function Home() {
 
     console.log(`Sincronizando ${expensesToSync.length} despesas pendentes...`)
 
-    const { error } = await supabase.from('expenses').insert(expensesToSync)
+    const { error } = await supabase.from('cash_expenses').insert(expensesToSync)
 
     if (!error) {
       localStorage.removeItem('offline_expenses')
@@ -101,7 +104,7 @@ export default function Home() {
     }
 
     if (isOnline) {
-      const { error } = await supabase.from('expenses').insert([newExpense])
+      const { error } = await supabase.from('cash_expenses').insert([newExpense])
       if (error) toast('Erro ao salvar: ' + error.message, 'error')
       else { toast('Gasto salvo com sucesso!'); fetchRecentExpenses() }
     } else {

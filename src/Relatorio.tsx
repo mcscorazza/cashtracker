@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from './supabaseClient'
+import { dateStr } from './dash/utils'
 
 const DEFAULT_LIMIT_WARNING = 1500
 const DEFAULT_LIMIT_DANGER = 2000
@@ -9,6 +10,16 @@ function getLimits() {
   const warning = Number(localStorage.getItem('ct_limit_warning')) || DEFAULT_LIMIT_WARNING
   const danger = Number(localStorage.getItem('ct_limit_danger')) || DEFAULT_LIMIT_DANGER
   return { warning, danger }
+}
+
+function mondayOf(d: Date): Date {
+  const r = new Date(d.getFullYear(), d.getMonth(), d.getDate())
+  r.setDate(r.getDate() - ((r.getDay() + 6) % 7))
+  return r
+}
+
+function addDays(d: Date, n: number): Date {
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n)
 }
 
 type Expense = {
@@ -38,21 +49,13 @@ export default function Relatorio() {
     async function fetchWeeklyExpenses() {
       setLoading(true)
 
-      const hoje = new Date()
-      const diaDaSemana = hoje.getDay()
-      const diffSegunda = hoje.getDate() - diaDaSemana + (diaDaSemana === 0 ? -6 : 1)
-
-      const inicioSemana = new Date(hoje)
-      inicioSemana.setDate(diffSegunda)
-      const fimSemana = new Date(inicioSemana)
-      fimSemana.setDate(inicioSemana.getDate() + 6)
-
-      const toDateStr = (d: Date) => d.toISOString().split('T')[0]
-      const startStr = toDateStr(inicioSemana)
-      const endStr = toDateStr(fimSemana)
+      const inicioSemana = mondayOf(new Date())
+      const fimSemana = addDays(inicioSemana, 6)
+      const startStr = dateStr(inicioSemana)
+      const endStr = dateStr(fimSemana)
 
       const { data, error } = await supabase
-        .from('expenses')
+        .from('cash_expenses')
         .select('amount, description, expense_date, categories(name, icon)')
         .gte('expense_date', startStr)
         .lte('expense_date', endStr)

@@ -31,7 +31,7 @@ export function limitColor(total: number) {
 
 export async function fetchRange(start: string, end: string): Promise<Expense[]> {
   const { data, error } = await supabase
-    .from('expenses')
+    .from('cash_expenses')
     .select('id, amount, description, expense_date, categories(name, icon)')
     .gte('expense_date', start)
     .lte('expense_date', end)

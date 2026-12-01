@@ -43,7 +43,7 @@ export default function RelatorioMes() {
       const endOfMonth = `${ano}-${mes}-${ultimoDia}`
 
       const { data, error } = await supabase
-        .from('expenses')
+        .from('cash_expenses')
         .select('amount, description, expense_date, categories(name, icon)')
         .gte('expense_date', startOfMonth)
         .lte('expense_date', endOfMonth)
