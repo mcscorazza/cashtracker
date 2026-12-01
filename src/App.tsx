@@ -6,6 +6,7 @@ import Home from './Home'
 import Configuracoes from './Configuracoes'
 import Relatorio from './Relatorio'
 import RelatorioMes from './RelatorioMes'
+import Planejamento from './Planejamento'
 import Toast from './Toast'
 import { toast } from './Toast'
 
@@ -76,9 +77,10 @@ export default function App() {
           </header>
 
           {/* Barra de Navegação Simples */}
-          <nav style={{ display: 'flex', justifyContent: 'space-around', gap: '1rem', marginBottom: '0.75rem', borderBottom: '1px solid #ccc', paddingBottom: '0.5rem' }}>
-            <Link to="/" style={{ textDecoration: 'none', fontWeight: 'bold', borderBottom: '1px solid var(--text-muted)', width: '125px', textAlign: 'center', padding: '5px' }}>Início</Link>
-            <Link to="/relatorio" style={{ textDecoration: 'none', fontWeight: 'bold', borderBottom: '1px solid var(--text-muted)', width: '125px', textAlign: 'center', padding: '5px' }}>Relatório</Link>
+          <nav style={{ display: 'flex', justifyContent: 'space-around', gap: '0.5rem', marginBottom: '0.75rem', borderBottom: '1px solid #ccc', paddingBottom: '0.5rem' }}>
+            <Link to="/" style={{ textDecoration: 'none', fontWeight: 'bold', borderBottom: '1px solid var(--text-muted)', flex: 1, textAlign: 'center', padding: '5px' }}>Início</Link>
+            <Link to="/relatorio" style={{ textDecoration: 'none', fontWeight: 'bold', borderBottom: '1px solid var(--text-muted)', flex: 1, textAlign: 'center', padding: '5px' }}>Relatório</Link>
+            <Link to="/planejamento" style={{ textDecoration: 'none', fontWeight: 'bold', borderBottom: '1px solid var(--text-muted)', flex: 1, textAlign: 'center', padding: '5px' }}>Planejar</Link>
             <Link to="/configuracoes" style={{ textDecoration: 'none', fontWeight: 'bold', borderBottom: '1px solid var(--text-muted)', width: '20px', textAlign: 'center', padding: '5px' }}>⚙</Link>
           </nav>
 
@@ -86,6 +88,7 @@ export default function App() {
             <Route path="/" element={<Home />} />
             <Route path="/relatorio" element={<Relatorio />} />
             <Route path="/relatorio-mes" element={<RelatorioMes />} />
+            <Route path="/planejamento" element={<Planejamento />} />
             <Route path="/configuracoes" element={<Configuracoes />} />
           </Routes>
 

@@ -21,67 +21,71 @@ type Expense = {
 type CategoryGroup = {
   icon: string
   subtotal: number
+  planned: number
   items: Expense[]
 }
 
 export default function RelatorioMes() {
   const [groupedData, setGroupedData] = useState<Record<string, CategoryGroup>>({})
   const [totalMonth, setTotalMonth] = useState(0)
+  const [totalPlanned, setTotalPlanned] = useState(0)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    async function fetchMonthlyExpenses() {
+    async function fetchData() {
       setLoading(true)
 
-      // Lógica para pegar o primeiro e último dia do mês atual no formato YYYY-MM-DD
       const hoje = new Date()
       const ano = hoje.getFullYear()
-      const mes = String(hoje.getMonth() + 1).padStart(2, '0')
-      const ultimoDia = new Date(ano, hoje.getMonth() + 1, 0).getDate()
+      const mes = hoje.getMonth() + 1
+      const mesStr = String(mes).padStart(2, '0')
+      const ultimoDia = new Date(ano, mes, 0).getDate()
+      const startOfMonth = `${ano}-${mesStr}-01`
+      const endOfMonth = `${ano}-${mesStr}-${ultimoDia}`
 
-      const startOfMonth = `${ano}-${mes}-01`
-      const endOfMonth = `${ano}-${mes}-${ultimoDia}`
+      const [expRes, catRes, planRes] = await Promise.all([
+        supabase
+          .from('cash_expenses')
+          .select('amount, description, expense_date, categories(name, icon)')
+          .gte('expense_date', startOfMonth)
+          .lte('expense_date', endOfMonth)
+          .order('expense_date', { ascending: false }),
+        supabase.from('cash_categories').select('id, name'),
+        supabase.from('cash_monthly_plans').select('category_id, planned_amount').eq('year', ano).eq('month', mes),
+      ])
 
-      const { data, error } = await supabase
-        .from('cash_expenses')
-        .select('amount, description, expense_date, categories(name, icon)')
-        .gte('expense_date', startOfMonth)
-        .lte('expense_date', endOfMonth)
-        .order('expense_date', { ascending: false }) // Mais recentes primeiro
+      if (expRes.error) { console.error(expRes.error); setLoading(false); return }
 
-      if (error) {
-        console.error('Erro ao buscar despesas do mês:', error)
-        setLoading(false)
-        return
+      // Monta mapa category_id → planned_amount
+      const catIdToName: Record<string, string> = {}
+      for (const c of catRes.data ?? []) catIdToName[c.id] = c.name
+      const planByName: Record<string, number> = {}
+      let tPlanned = 0
+      for (const p of planRes.data ?? []) {
+        const name = catIdToName[p.category_id]
+        if (name) { planByName[name] = Number(p.planned_amount); tPlanned += Number(p.planned_amount) }
       }
 
       const groups: Record<string, CategoryGroup> = {}
       let total = 0
 
-      if (data) {
-        const expenses = data as unknown as Expense[]
-
-        expenses.forEach((item) => {
-          const catName = item.categories?.name || 'Sem categoria'
-          const catIcon = item.categories?.icon || '❓'
-          const valor = Number(item.amount)
-
-          if (!groups[catName]) {
-            groups[catName] = { icon: catIcon, subtotal: 0, items: [] }
-          }
-
-          groups[catName].subtotal += valor
-          groups[catName].items.push(item)
-          total += valor
-        })
+      for (const item of (expRes.data ?? []) as unknown as Expense[]) {
+        const catName = item.categories?.name || 'Sem categoria'
+        const catIcon = item.categories?.icon || '❓'
+        const valor = Number(item.amount)
+        if (!groups[catName]) groups[catName] = { icon: catIcon, subtotal: 0, planned: planByName[catName] ?? 0, items: [] }
+        groups[catName].subtotal += valor
+        groups[catName].items.push(item)
+        total += valor
       }
 
       setGroupedData(groups)
       setTotalMonth(total)
+      setTotalPlanned(tPlanned)
       setLoading(false)
     }
 
-    fetchMonthlyExpenses()
+    fetchData()
   }, [])
 
   if (loading) return <p style={{ textAlign: 'center' }}>Carregando detalhamento...</p>
@@ -91,6 +95,14 @@ export default function RelatorioMes() {
     if (total > danger) return 'var(--danger-color)'
     if (total > warning) return '#fbbf24'
     return 'var(--text-main)'
+  }
+
+  const barColor = (subtotal: number, planned: number) => {
+    if (!planned) return 'var(--accent-color)'
+    const pct = subtotal / planned
+    if (pct >= 1) return 'var(--danger-color)'
+    if (pct >= 0.8) return '#fbbf24'
+    return '#10b981'
   }
 
   return (
@@ -103,59 +115,74 @@ export default function RelatorioMes() {
         </Link>
       </div>
 
+      {/* Card total */}
       <div style={{ background: 'var(--surface-color)', padding: '1.5rem', borderRadius: '12px', textAlign: 'center', border: '1px solid var(--accent-color)' }}>
         <h3 style={{ margin: 0, fontWeight: 'normal', fontSize: '1rem' }}>Total Acumulado</h3>
         <h1 style={{ margin: '0.5rem 0 0 0', fontSize: '2.5rem', color: getCorDoTotal(totalMonth), transition: 'color 0.3s' }}>
           R$ {totalMonth.toFixed(2).replace('.', ',')}
         </h1>
+        {totalPlanned > 0 && (
+          <>
+            <p style={{ margin: '0.5rem 0 0.4rem', fontSize: '0.85rem', color: 'var(--text-muted)' }}>
+              de R$ {totalPlanned.toFixed(2).replace('.', ',')} planejados
+            </p>
+            <div style={{ background: 'var(--border-color)', borderRadius: '99px', height: '6px', overflow: 'hidden' }}>
+              <div style={{ height: '100%', borderRadius: '99px', width: `${Math.min((totalMonth / totalPlanned) * 100, 100)}%`, background: barColor(totalMonth, totalPlanned), transition: 'width 0.4s' }} />
+            </div>
+          </>
+        )}
       </div>
 
+      {/* Categorias */}
       <div>
         {Object.keys(groupedData).length === 0 ? (
           <p style={{ color: 'var(--text-muted)', textAlign: 'center' }}>Nenhum gasto registrado neste mês.</p>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-            {/* Transforma o objeto em array, ordena pelo maior subtotal e mapeia */}
             {Object.entries(groupedData)
               .sort(([, a], [, b]) => b.subtotal - a.subtotal)
-              .map(([catName, group]) => (
-                <div key={catName} style={{ background: 'var(--surface-color)', borderRadius: '12px', border: '1px solid var(--border-color)', overflow: 'hidden' }}>
+              .map(([catName, group]) => {
+                const pct = group.planned > 0 ? group.subtotal / group.planned : null
+                return (
+                  <div key={catName} style={{ background: 'var(--surface-color)', borderRadius: '12px', border: '1px solid var(--border-color)', overflow: 'hidden' }}>
 
-                  {/* Cabeçalho da Categoria com o Subtotal */}
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '1rem', background: '#2a2a2a' }}>
-                    <span style={{ fontSize: '1.2rem', fontWeight: 'bold' }}>{group.icon} {catName}</span>
-                    <strong style={{ fontSize: '1.1rem', color: 'var(--text-main)' }}>
-                      R$ {group.subtotal.toFixed(2).replace('.', ',')}
-                    </strong>
+                    <div style={{ padding: '0.75rem 1rem', background: '#2a2a2a' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <span style={{ fontSize: '1.1rem', fontWeight: 'bold' }}>{group.icon} {catName}</span>
+                        <div style={{ textAlign: 'right' }}>
+                          <strong style={{ fontSize: '1.1rem' }}>R$ {group.subtotal.toFixed(2).replace('.', ',')}</strong>
+                          {group.planned > 0 && (
+                            <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                              de R$ {group.planned.toFixed(2).replace('.', ',')} · {Math.round((pct ?? 0) * 100)}%
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                      {group.planned > 0 && (
+                        <div style={{ background: 'var(--border-color)', borderRadius: '99px', height: '4px', marginTop: '0.5rem', overflow: 'hidden' }}>
+                          <div style={{ height: '100%', borderRadius: '99px', width: `${Math.min((pct ?? 0) * 100, 100)}%`, background: barColor(group.subtotal, group.planned), transition: 'width 0.4s' }} />
+                        </div>
+                      )}
+                    </div>
+
+                    <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
+                      {group.items.map((item, index) => {
+                        const [, mes, dia] = item.expense_date.split('-')
+                        return (
+                          <li key={index} style={{ display: 'flex', justifyContent: 'space-between', padding: '0.8rem 1rem', borderTop: '1px solid var(--border-color)' }}>
+                            <div style={{ display: 'flex', flexDirection: 'column' }}>
+                              <span style={{ fontSize: '0.9rem' }}>{item.description || 'Sem descrição'}</span>
+                              <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{dia}/{mes}</span>
+                            </div>
+                            <span style={{ fontSize: '1rem' }}>R$ {Number(item.amount).toFixed(2).replace('.', ',')}</span>
+                          </li>
+                        )
+                      })}
+                    </ul>
+
                   </div>
-
-                  {/* Lista de gastos daquela categoria */}
-                  <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
-                    {group.items.map((item, index) => {
-                      // Formata a data (ex: 2024-05-18 -> 18/05)
-                      const [, mes, dia] = item.expense_date.split('-')
-                      const dataFormatada = `${dia}/${mes}`
-
-                      return (
-                        <li key={index} style={{ display: 'flex', justifyContent: 'space-between', padding: '0.8rem 1rem', borderTop: '1px solid var(--border-color)' }}>
-                          <div style={{ display: 'flex', flexDirection: 'column' }}>
-                            <span style={{ fontSize: '0.9rem', color: 'var(--text-main)' }}>
-                              {item.description || 'Sem descrição'}
-                            </span>
-                            <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                              {dataFormatada}
-                            </span>
-                          </div>
-                          <span style={{ fontSize: '1rem' }}>
-                            R$ {Number(item.amount).toFixed(2).replace('.', ',')}
-                          </span>
-                        </li>
-                      )
-                    })}
-                  </ul>
-
-                </div>
-              ))}
+                )
+              })}
           </div>
         )}
       </div>
