@@ -1,12 +1,18 @@
 :root {
-  /* Paleta Dark Mode */
-  --bg-color: #121212;
-  --surface-color: #1e1e1e;
-  --text-main: #e0e0e0;
-  --text-muted: #585858;
-  --accent-color: #3b82f6;
-  --border-color: #2e2e2e;
-  --danger-color: #ef4444;
+  /* Paleta Dracula */
+  --bg-color: #282a36;
+  --surface-color: #343746;
+  --hover-color: #44475a;
+  --border-color: #44475a;
+  --text-main: #f8f8f2;
+  /* tom mais claro que o "comment" (#6272a4), ilegível em texto pequeno */
+  --text-muted: #a5adcb;
+  --accent-color: #bd93f9;
+  --highlight-color: #8be9fd;
+  --success-color: #50fa7b;
+  --warning-color: #f1fa8c;
+  --danger-color: #ff5555;
+  color-scheme: dark;
 }
 
 body {
@@ -44,7 +50,7 @@ button {
 
 button:hover:not(:disabled) {
   border-color: var(--accent-color);
-  background-color: #2a2a2a;
+  background-color: var(--hover-color);
 }
 
 button:disabled {

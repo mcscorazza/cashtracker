@@ -78,6 +78,8 @@ function DashboardContent() {
   const maxDaily = Math.max(...stats.daily, 1)
   const monthLabel = new Date(year, month, 1).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })
   const diff = prevTotal > 0 ? ((stats.total - prevTotal) / prevTotal) * 100 : null
+  const budgetPct = plannedTotal > 0 ? stats.total / plannedTotal : 0
+  const budgetColor = budgetPct >= 1 ? 'var(--danger-color)' : budgetPct >= 0.8 ? 'var(--warning-color)' : 'var(--success-color)'
 
   return (
     <div className="dash">
@@ -95,7 +97,7 @@ function DashboardContent() {
         </div>
       </div>
 
-      {error && <div className="card" style={{ color: '#e05a5a', marginBottom: '1rem' }}>Erro ao carregar: {error}</div>}
+      {error && <div className="card" style={{ color: 'var(--danger-color)', marginBottom: '1rem' }}>Erro ao carregar: {error}</div>}
       {loading && <p className="muted">Carregando...</p>}
 
       <div className="kpis" style={{ opacity: loading ? 0.5 : 1 }}>
@@ -132,12 +134,12 @@ function DashboardContent() {
         {plannedTotal > 0 && (
           <div className="card">
             <h3>Orçamento do mês</h3>
-            <div className="kpi-value" style={{ color: limitColor(stats.total) }}>
-              {Math.round((stats.total / plannedTotal) * 100)}%
+            <div className="kpi-value" style={{ color: budgetColor }}>
+              {Math.round(budgetPct * 100)}%
             </div>
             <div className="kpi-sub">{brl(stats.total)} de {brl(plannedTotal)} planejados</div>
-            <div style={{ background: 'var(--border-color, #333)', borderRadius: 99, height: 4, marginTop: '0.5rem', overflow: 'hidden' }}>
-              <div style={{ height: '100%', borderRadius: 99, width: `${Math.min((stats.total / plannedTotal) * 100, 100)}%`, background: limitColor(stats.total), transition: 'width 0.4s' }} />
+            <div style={{ background: 'var(--bg-color)', borderRadius: 99, height: 4, marginTop: '0.5rem', overflow: 'hidden' }}>
+              <div style={{ height: '100%', borderRadius: 99, width: `${Math.min(budgetPct * 100, 100)}%`, background: budgetColor, transition: 'width 0.4s' }} />
             </div>
           </div>
         )}

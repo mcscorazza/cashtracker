@@ -123,13 +123,13 @@ export default function Configuracoes() {
               <span style={{ fontSize: '1.2rem' }}>{cat.icon} {cat.name}</span>
               <button
                 onClick={() => handleDeleteCategory(cat.id)}
-                style={{ background: 'var(--danger-color)', border: 'none', borderRadius: '4px', padding: '0.3rem 0.6rem', cursor: 'pointer' }}
+                style={{ background: 'var(--danger-color)', color: 'var(--bg-color)', fontWeight: 'bold', border: 'none', borderRadius: '4px', padding: '0.3rem 0.6rem', cursor: 'pointer' }}
               >
                 Excluir
               </button>
             </li>
           ))}
-          {categories.length === 0 && <p style={{ color: '#666' }}>Nenhuma categoria cadastrada.</p>}
+          {categories.length === 0 && <p style={{ color: 'var(--text-muted)' }}>Nenhuma categoria cadastrada.</p>}
         </ul>
       </div>
 

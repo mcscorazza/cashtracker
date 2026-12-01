@@ -24,7 +24,7 @@ function Login() {
         <input type="email" placeholder="Seu e-mail" value={email} onChange={(e) => setEmail(e.target.value)} style={{ padding: '0.7rem', fontSize: '1.1rem' }} required />
         <input type="password" placeholder="Sua senha" value={password} onChange={(e) => setPassword(e.target.value)} style={{ padding: '0.7rem', fontSize: '1.1rem' }} required />
         <button type="submit" style={{ padding: '1rem' }}>Entrar</button>
-        {err && <span style={{ color: '#e05a5a' }}>{err}</span>}
+        {err && <span style={{ color: 'var(--danger-color)' }}>{err}</span>}
       </form>
     </div>
   )

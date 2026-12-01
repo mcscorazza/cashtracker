@@ -104,7 +104,7 @@ export default function Relatorio() {
   const getCorDoTotal = (total: number) => {
     const { warning, danger } = getLimits()
     if (total > danger) return 'var(--danger-color)'
-    if (total > warning) return '#fbbf24'
+    if (total > warning) return 'var(--warning-color)'
     return 'var(--text-main)'
   }
 
@@ -121,7 +121,7 @@ export default function Relatorio() {
       <div>
         <h3 style={{ marginBottom: '1rem' }}>Gastos por Categoria</h3>
         {groupedExpenses.length === 0 ? (
-          <p style={{ color: '#666', textAlign: 'center' }}>Nenhum gasto registrado nesta semana.</p>
+          <p style={{ color: 'var(--text-muted)', textAlign: 'center' }}>Nenhum gasto registrado nesta semana.</p>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem' }}>
             {groupedExpenses.map((item) => {

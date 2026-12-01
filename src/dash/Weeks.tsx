@@ -117,7 +117,7 @@ function WeeksContent() {
         </div>
       </div>
 
-      {error && <div className="card" style={{ color: '#e05a5a', marginBottom: '1rem' }}>Erro ao carregar: {error}</div>}
+      {error && <div className="card" style={{ color: 'var(--danger-color)', marginBottom: '1rem' }}>Erro ao carregar: {error}</div>}
       {loading && <p className="muted">Carregando...</p>}
 
       <div className="kpis" style={{ opacity: loading ? 0.5 : 1 }}>

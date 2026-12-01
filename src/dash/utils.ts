@@ -24,8 +24,8 @@ export const catName = (e: Expense) => e.categories?.name ?? 'Sem categoria'
 export function limitColor(total: number) {
   const warning = Number(localStorage.getItem('ct_limit_warning')) || DEFAULT_LIMIT_WARNING
   const danger = Number(localStorage.getItem('ct_limit_danger')) || DEFAULT_LIMIT_DANGER
-  if (total > danger) return '#e05a5a'
-  if (total > warning) return '#fbbf24'
+  if (total > danger) return 'var(--danger-color)'
+  if (total > warning) return 'var(--warning-color)'
   return 'var(--text-main)'
 }
 

@@ -77,7 +77,7 @@ export default function App() {
           </header>
 
           {/* Barra de Navegação Simples */}
-          <nav style={{ display: 'flex', justifyContent: 'space-around', gap: '0.5rem', marginBottom: '0.75rem', borderBottom: '1px solid #ccc', paddingBottom: '0.5rem' }}>
+          <nav style={{ display: 'flex', justifyContent: 'space-around', gap: '0.5rem', marginBottom: '0.75rem', borderBottom: '1px solid var(--border-color)', paddingBottom: '0.5rem' }}>
             <Link to="/" style={{ textDecoration: 'none', fontWeight: 'bold', borderBottom: '1px solid var(--text-muted)', flex: 1, textAlign: 'center', padding: '5px' }}>Início</Link>
             <Link to="/relatorio" style={{ textDecoration: 'none', fontWeight: 'bold', borderBottom: '1px solid var(--text-muted)', flex: 1, textAlign: 'center', padding: '5px' }}>Relatório</Link>
             <Link to="/planejamento" style={{ textDecoration: 'none', fontWeight: 'bold', borderBottom: '1px solid var(--text-muted)', flex: 1, textAlign: 'center', padding: '5px' }}>Planejar</Link>

@@ -93,7 +93,7 @@ export default function RelatorioMes() {
   const getCorDoTotal = (total: number) => {
     const { warning, danger } = getLimits()
     if (total > danger) return 'var(--danger-color)'
-    if (total > warning) return '#fbbf24'
+    if (total > warning) return 'var(--warning-color)'
     return 'var(--text-main)'
   }
 
@@ -101,8 +101,8 @@ export default function RelatorioMes() {
     if (!planned) return 'var(--accent-color)'
     const pct = subtotal / planned
     if (pct >= 1) return 'var(--danger-color)'
-    if (pct >= 0.8) return '#fbbf24'
-    return '#10b981'
+    if (pct >= 0.8) return 'var(--warning-color)'
+    return 'var(--success-color)'
   }
 
   return (
@@ -146,7 +146,7 @@ export default function RelatorioMes() {
                 return (
                   <div key={catName} style={{ background: 'var(--surface-color)', borderRadius: '12px', border: '1px solid var(--border-color)', overflow: 'hidden' }}>
 
-                    <div style={{ padding: '0.75rem 1rem', background: '#2a2a2a' }}>
+                    <div style={{ padding: '0.75rem 1rem', background: 'var(--hover-color)' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                         <span style={{ fontSize: '1.1rem', fontWeight: 'bold' }}>{group.icon} {catName}</span>
                         <div style={{ textAlign: 'right' }}>
@@ -159,7 +159,7 @@ export default function RelatorioMes() {
                         </div>
                       </div>
                       {group.planned > 0 && (
-                        <div style={{ background: 'var(--border-color)', borderRadius: '99px', height: '4px', marginTop: '0.5rem', overflow: 'hidden' }}>
+                        <div style={{ background: 'var(--bg-color)', borderRadius: '99px', height: '4px', marginTop: '0.5rem', overflow: 'hidden' }}>
                           <div style={{ height: '100%', borderRadius: '99px', width: `${Math.min((pct ?? 0) * 100, 100)}%`, background: barColor(group.subtotal, group.planned), transition: 'width 0.4s' }} />
                         </div>
                       )}
