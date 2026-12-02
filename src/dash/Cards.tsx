@@ -108,9 +108,14 @@ function CardsContent() {
               </dl>
               <div className="cat-card-foot">
                 {pct === null ? <span className="muted">Sem planejamento</span> : (
-                  <span style={{ color: budgetColor(pct) }}>
-                    {Math.round(pct * 100)}% · {left >= 0 ? `restam ${brl(left)}` : `${brl(-left)} acima`}
-                  </span>
+                  <>
+                    <div className="cat-card-track">
+                      <div style={{ width: `${Math.min(pct * 100, 100)}%`, background: budgetColor(pct) }} />
+                    </div>
+                    <span style={{ color: budgetColor(pct) }}>
+                      {Math.round(pct * 100)}% · {left >= 0 ? `restam ${brl(left)}` : `${brl(-left)} acima`}
+                    </span>
+                  </>
                 )}
               </div>
             </div>

@@ -59,3 +59,5 @@ tfoot td { font-weight: bold; border-bottom: none; }
 .cat-cards dt { color: var(--text-muted); font-size: 0.85rem; align-self: center; }
 .cat-cards dd { margin: 0; text-align: right; font-size: 1.15rem; font-weight: bold; font-variant-numeric: tabular-nums; }
 .cat-card-foot { margin-top: 0.9rem; padding-top: 0.7rem; border-top: 1px solid var(--border-color); font-size: 0.85rem; }
+.cat-card-track { height: 8px; background: var(--bg-color); border-radius: 4px; overflow: hidden; margin-bottom: 0.5rem; }
+.cat-card-track div { height: 100%; border-radius: 4px; transition: width 0.4s; }
