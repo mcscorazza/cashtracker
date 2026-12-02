@@ -75,7 +75,7 @@ function CardsContent() {
   const monthLabel = now.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })
 
   return (
-    <div className="dash">
+    <div className="dash dash-cards">
       <div className="dash-top">
         <div className="dash-left">
           <h1>💱 Corazza CashTracker</h1>
