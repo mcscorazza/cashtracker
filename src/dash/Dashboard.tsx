@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '../supabaseClient'
 import { AuthGate, CategoryCard, ExpenseTable, TopNav } from './shared'
-import { brl, categoryStats, fetchMonthPlan, fetchRange, limitColor, pad, ymd } from './utils'
+import { brl, budgetColor, categoryStats,fetchMonthPlan, fetchRange, limitColor, pad, ymd } from './utils'
 import type { Expense } from './utils'
 
 export default function Dashboard() {
@@ -79,7 +79,6 @@ function DashboardContent() {
   const monthLabel = new Date(year, month, 1).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })
   const diff = prevTotal > 0 ? ((stats.total - prevTotal) / prevTotal) * 100 : null
   const budgetPct = plannedTotal > 0 ? stats.total / plannedTotal : 0
-  const budgetColor = budgetPct >= 1 ? 'var(--danger-color)' : budgetPct >= 0.8 ? 'var(--warning-color)' : 'var(--success-color)'
 
   return (
     <div className="dash">
@@ -134,12 +133,12 @@ function DashboardContent() {
         {plannedTotal > 0 && (
           <div className="card">
             <h3>Orçamento do mês</h3>
-            <div className="kpi-value" style={{ color: budgetColor }}>
+            <div className="kpi-value" style={{ color: budgetColor(budgetPct) }}>
               {Math.round(budgetPct * 100)}%
             </div>
             <div className="kpi-sub">{brl(stats.total)} de {brl(plannedTotal)} planejados</div>
             <div style={{ background: 'var(--bg-color)', borderRadius: 99, height: 4, marginTop: '0.5rem', overflow: 'hidden' }}>
-              <div style={{ height: '100%', borderRadius: 99, width: `${Math.min(budgetPct * 100, 100)}%`, background: budgetColor, transition: 'width 0.4s' }} />
+              <div style={{ height: '100%', borderRadius: 99, width: `${Math.min(budgetPct * 100, 100)}%`, background: budgetColor(budgetPct), transition: 'width 0.4s' }} />
             </div>
           </div>
         )}

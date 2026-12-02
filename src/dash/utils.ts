@@ -29,6 +29,12 @@ export function limitColor(total: number) {
   return 'var(--text-main)'
 }
 
+export function budgetColor(pct: number) {
+  if (pct >= 1) return 'var(--danger-color)'
+  if (pct >= 0.8) return 'var(--warning-color)'
+  return 'var(--success-color)'
+}
+
 export async function fetchRange(start: string, end: string): Promise<Expense[]> {
   const { data, error } = await supabase
     .from('cash_expenses')

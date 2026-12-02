@@ -11,6 +11,7 @@ export default defineConfig({
         main: resolve(__dirname, "index.html"),
         dash: resolve(__dirname, "dash/index.html"),
         weeks: resolve(__dirname, "weeks/index.html"),
+        cards: resolve(__dirname, "cards/index.html"),
       },
     },
   },
@@ -41,8 +42,8 @@ export default defineConfig({
         ],
       },
       workbox: {
-        // os dashboards (/dash/ e /weeks/) são páginas separadas; não podem cair no fallback do app
-        navigateFallbackDenylist: [/\/dash\//, /\/weeks\//],
+        // os dashboards (/dash/, /weeks/ e /cards/) são páginas separadas; não podem cair no fallback do app
+        navigateFallbackDenylist: [/\/dash\//, /\/weeks\//, /\/cards\//],
         runtimeCaching: [
           {
             urlPattern: /^https:\/\/.*\.supabase\.co\/rest\/v1\/.*/i,

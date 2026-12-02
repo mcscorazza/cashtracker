@@ -48,11 +48,11 @@ export function AuthGate({ children }: { children: ReactNode }) {
   return <>{children}</>
 }
 
-export function TopNav({ current }: { current: 'dash' | 'weeks' }) {
+export function TopNav({ current }: { current: 'dash' | 'weeks' | 'cards' }) {
   const link = (key: string, label: string) => (
     <a href={`../${key}/`} className={current === key ? 'active' : ''}>{label}</a>
   )
-  return <nav className="dash-nav">{link('dash', 'Mensal')}{link('weeks', 'Semanal')}</nav>
+  return <nav className="dash-nav">{link('dash', 'Mensal')}{link('weeks', 'Semanal')}{link('cards', 'Categorias')}</nav>
 }
 
 type SortKey = 'expense_date' | 'category' | 'description' | 'amount'
