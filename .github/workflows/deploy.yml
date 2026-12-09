@@ -15,10 +15,11 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  # Build e deploy ficam em jobs separados: no mesmo job, o deploy roda
+  # milissegundos após o upload e a API do GitHub às vezes ainda não lista o
+  # artefato ('No artifacts named "github-pages"', actions/deploy-pages#451).
+  # Se o deploy falhar mesmo assim, "Re-run failed jobs" resolve sem refazer o build.
+  build:
     runs-on: ubuntu-latest
     steps:
       - name: Baixar o código do repositório
@@ -47,6 +48,13 @@ jobs:
         with:
           path: "./dist"
 
+  deploy:
+    needs: build
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
       - name: Publicar no GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
