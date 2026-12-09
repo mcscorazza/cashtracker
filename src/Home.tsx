@@ -4,24 +4,13 @@ import { supabase } from './supabaseClient'
 import { toast } from './Toast'
 import { dateStr } from './dash/utils'
 import MoneyInput from './MoneyInput'
+import ExpenseEditor, { SavedExpenseEditor } from './ExpenseEditor'
+import { useCategories } from './lib/categories'
 import {
-  SAVED_EXPENSE_COLUMNS, SYNCED_EVENT, discard, enqueue, queueStatus, syncQueue, useOnline, usePendingExpenses,
+  SAVED_EXPENSE_COLUMNS, SYNCED_EVENT, discard, editPending, enqueue, queueStatus, removePending, syncQueue, useOnline,
+  usePendingExpenses,
 } from './lib/offlineQueue'
-import type { PendingExpense, SavedExpense } from './lib/offlineQueue'
-
-type Category = { id: string; name: string; icon: string }
-
-// cópia das categorias no aparelho: sem elas a tela não tem botões para lançar sem internet
-const CATEGORIES_KEY = 'ct_categories'
-
-function cachedCategories(): Category[] {
-  try {
-    const list: unknown = JSON.parse(localStorage.getItem(CATEGORIES_KEY) ?? '[]')
-    return Array.isArray(list) ? list : []
-  } catch {
-    return []
-  }
-}
+import type { NewExpense, PendingExpense, SavedExpense } from './lib/offlineQueue'
 
 const todayStr = () => dateStr(new Date())
 const money = (v: number) => `R$ ${Number(v).toFixed(2).replace('.', ',')}`
@@ -74,21 +63,35 @@ const linkButtonStyle: CSSProperties = {
   textAlign: 'left',
 }
 
+const rowButtonStyle: CSSProperties = {
+  display: 'block',
+  width: '100%',
+  background: 'transparent',
+  border: 'none',
+  padding: 0,
+  font: 'inherit',
+  color: 'inherit',
+  textAlign: 'left',
+}
+
 function ExpenseLine({ icon, date, label, amount }: { icon: string; date: string; label: string; amount: number }) {
   return (
-    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
+    <span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
       <span style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.9rem' }}>
         <span>{icon}</span>
         <span style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>{dayMonth(date)}</span>
         <span>{label}</span>
       </span>
-      <span style={{ fontSize: '0.9rem', whiteSpace: 'nowrap' }}>{money(amount)}</span>
-    </div>
+      <span style={{ fontSize: '0.9rem', whiteSpace: 'nowrap' }}>
+        {money(amount)} <span aria-hidden="true" style={{ color: 'var(--text-muted)' }}>›</span>
+      </span>
+    </span>
   )
 }
 
 export default function Home() {
-  const [categories, setCategories] = useState(cachedCategories)
+  const categories = useCategories()
+  const [editing, setEditing] = useState<{ saved: SavedExpense } | { pending: PendingExpense } | null>(null)
   const [recentExpenses, setRecentExpenses] = useState<SavedExpense[]>([])
   const [cents, setCents] = useState(0)
   const [description, setDescription] = useState('')
@@ -102,20 +105,6 @@ export default function Home() {
   const isPastDate = expenseDate !== today
 
   useEffect(() => {
-    async function fetchCategories() {
-      const { data, error } = await supabase.from('cash_categories').select('*').order('name')
-      if (data) {
-        setCategories(data)
-        try {
-          localStorage.setItem(CATEGORIES_KEY, JSON.stringify(data))
-        } catch {
-          // sem espaço: a tela funciona, só não fica disponível sem internet
-        }
-      }
-      // com a cópia na tela, a falha não atrapalha o lançamento
-      if (error && cachedCategories().length === 0) toast('Erro ao carregar categorias: ' + error.message, 'error')
-    }
-
     async function fetchRecentExpenses() {
       const { data } = await supabase
         .from('cash_expenses')
@@ -125,7 +114,6 @@ export default function Home() {
       if (data) setRecentExpenses((prev) => mergeRecent(data as unknown as SavedExpense[], prev))
     }
 
-    fetchCategories()
     fetchRecentExpenses()
 
     // gastos enviados pela fila entram na lista sem recarregar a tela
@@ -178,6 +166,27 @@ export default function Home() {
 
   const confirmDiscard = (item: PendingExpense) => {
     if (window.confirm(`Descartar o gasto de ${money(item.amount)}? Ele não será enviado.`)) discard(item.localId)
+  }
+
+  // lançamento já enviado: atualiza a lista sem buscar tudo de novo
+  const applyChange = (id: string, saved: SavedExpense | null) => {
+    setRecentExpenses((prev) => prev.flatMap((e) => (String(e.id) !== String(id) ? [e] : saved ? [saved] : [])))
+  }
+
+  const savePending = (localId: string) => async (changes: NewExpense) => {
+    if (await editPending(localId, changes)) {
+      toast('Lançamento atualizado.')
+      syncQueue()
+    } else {
+      toast('Esse gasto acabou de ser enviado. Toque nele de novo para editar.', 'warning')
+    }
+    return true
+  }
+
+  const deletePending = (localId: string) => async () => {
+    if (await removePending(localId)) toast('Lançamento excluído.')
+    else toast('Esse gasto acabou de ser enviado. Toque nele de novo para excluir.', 'warning')
+    return true
   }
 
   const catById = new Map(categories.map((c) => [c.id, c]))
@@ -294,7 +303,9 @@ export default function Home() {
               const statusColor = p.error ? 'var(--danger-color)' : 'var(--warning-color)'
               return (
                 <li key={p.localId} style={{ ...itemStyle, borderColor: statusColor, display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-                  <ExpenseLine icon={cat?.icon ?? '❓'} date={p.expense_date} label={p.description || cat?.name || 'Sem descrição'} amount={p.amount} />
+                  <button type="button" onClick={() => setEditing({ pending: p })} style={rowButtonStyle}>
+                    <ExpenseLine icon={cat?.icon ?? '❓'} date={p.expense_date} label={p.description || cat?.name || 'Sem descrição'} amount={p.amount} />
+                  </button>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', fontSize: '0.75rem', color: statusColor }}>
                     <span>{p.error ? `⚠ Recusado pelo servidor: ${rejectionReason(p.error)}` : '⏳ Aguardando envio'}</span>
                     {p.error && (
@@ -307,17 +318,35 @@ export default function Home() {
               )
             })}
             {recentExpenses.map((exp) => (
-              <li key={exp.id} style={itemStyle}>
-                <ExpenseLine
-                  icon={exp.categories?.icon ?? '❓'}
-                  date={exp.expense_date}
-                  label={exp.description || exp.categories?.name || 'Sem descrição'}
-                  amount={exp.amount}
-                />
+              <li key={exp.id} style={{ ...itemStyle, padding: 0 }}>
+                <button type="button" onClick={() => setEditing({ saved: exp })} style={{ ...rowButtonStyle, padding: itemStyle.padding, borderRadius: '8px' }}>
+                  <ExpenseLine
+                    icon={exp.categories?.icon ?? '❓'}
+                    date={exp.expense_date}
+                    label={exp.description || exp.categories?.name || 'Sem descrição'}
+                    amount={exp.amount}
+                  />
+                </button>
               </li>
             ))}
           </ul>
         </div>
+      )}
+
+      {editing && 'saved' in editing && (
+        <SavedExpenseEditor
+          expense={editing.saved}
+          onChanged={(saved) => applyChange(editing.saved.id, saved)}
+          onClose={() => setEditing(null)}
+        />
+      )}
+      {editing && 'pending' in editing && (
+        <ExpenseEditor
+          expense={editing.pending}
+          onSave={savePending(editing.pending.localId)}
+          onDelete={deletePending(editing.pending.localId)}
+          onClose={() => setEditing(null)}
+        />
       )}
 
     </div>

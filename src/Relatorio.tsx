@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom'
 import { supabase } from './supabaseClient'
 import { dateStr } from './dash/utils'
 import ErrorCard from './ErrorCard'
+import { SavedExpenseEditor } from './ExpenseEditor'
+import ExpenseRow from './ExpenseRow'
 
 const DEFAULT_LIMIT_WARNING = 1500
 const DEFAULT_LIMIT_DANGER = 2000
@@ -24,9 +26,11 @@ function addDays(d: Date, n: number): Date {
 }
 
 type Expense = {
+  id: string
   amount: number
   description: string
   expense_date: string
+  category_id: string | null
   categories: {
     name: string
     icon: string
@@ -37,7 +41,7 @@ type GroupedExpense = {
   name: string
   icon: string
   total: number
-  items: { description: string; expense_date: string; amount: number }[]
+  items: Expense[]
 }
 
 export default function Relatorio() {
@@ -47,10 +51,10 @@ export default function Relatorio() {
   const [expandedCategory, setExpandedCategory] = useState<string | null>(null)
   const [error, setError] = useState('')
   const [reloadKey, setReloadKey] = useState(0)
+  const [editing, setEditing] = useState<Expense | null>(null)
 
   useEffect(() => {
     async function fetchWeeklyExpenses() {
-      setLoading(true)
       setError('')
 
       const inicioSemana = mondayOf(new Date())
@@ -60,7 +64,7 @@ export default function Relatorio() {
 
       const { data, error } = await supabase
         .from('cash_expenses')
-        .select('amount, description, expense_date, categories:cash_categories(name, icon)')
+        .select('id, amount, description, expense_date, category_id, categories:cash_categories(name, icon)')
         .gte('expense_date', startStr)
         .lte('expense_date', endStr)
         .order('expense_date', { ascending: false })
@@ -84,11 +88,7 @@ export default function Relatorio() {
             resumo[catName] = { name: catName, icon: catIcon, total: 0, items: [] }
           }
           resumo[catName].total += valor
-          resumo[catName].items.push({
-            description: item.description,
-            expense_date: item.expense_date,
-            amount: valor,
-          })
+          resumo[catName].items.push({ ...item, amount: valor })
           total += valor
         })
       }
@@ -104,7 +104,7 @@ export default function Relatorio() {
   }, [reloadKey])
 
   if (loading) return <p>Carregando relatório...</p>
-  if (error) return <ErrorCard message={error} onRetry={() => setReloadKey((k) => k + 1)} />
+  if (error) return <ErrorCard message={error} onRetry={() => { setLoading(true); setReloadKey((k) => k + 1) }} />
 
   const getCorDoTotal = (total: number) => {
     const { warning, danger } = getLimits()
@@ -154,18 +154,9 @@ export default function Relatorio() {
 
                   {isOpen && (
                     <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
-                      {item.items.map((exp, i) => {
-                        const [, mes, dia] = exp.expense_date.split('-')
-                        return (
-                          <li key={i} style={{ display: 'flex', justifyContent: 'space-between', padding: '0.7rem 1rem', borderTop: '1px solid var(--border-color)' }}>
-                            <div style={{ display: 'flex', flexDirection: 'column' }}>
-                              <span style={{ fontSize: '0.9rem' }}>{exp.description || 'Sem descrição'}</span>
-                              <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{dia}/{mes}</span>
-                            </div>
-                            <span style={{ fontSize: '0.95rem' }}>R$ {exp.amount.toFixed(2).replace('.', ',')}</span>
-                          </li>
-                        )
-                      })}
+                      {item.items.map((exp) => (
+                        <ExpenseRow key={exp.id} expense={exp} onClick={() => setEditing(exp)} />
+                      ))}
                     </ul>
                   )}
                 </div>
@@ -190,6 +181,14 @@ export default function Relatorio() {
       >
         Mês Completo
       </Link>
+
+      {editing && (
+        <SavedExpenseEditor
+          expense={editing}
+          onChanged={() => setReloadKey((k) => k + 1)}
+          onClose={() => setEditing(null)}
+        />
+      )}
     </div>
   )
 }

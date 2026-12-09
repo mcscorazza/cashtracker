@@ -12,7 +12,7 @@ export const SYNCED_EVENT = 'offline-queue-synced'
 const SEND_TIMEOUT_MS = 30_000
 
 export const SAVED_EXPENSE_COLUMNS =
-  'id, amount, description, expense_date, created_at, categories:cash_categories(name, icon)'
+  'id, amount, description, expense_date, created_at, category_id, categories:cash_categories(name, icon)'
 
 export type NewExpense = {
   amount: number
@@ -33,6 +33,7 @@ export type SavedExpense = {
   description: string
   expense_date: string
   created_at: string
+  category_id: string | null
   categories: { name: string; icon: string } | null
 }
 
@@ -120,10 +121,32 @@ export function syncQueue(): Promise<SyncResult> {
   return running
 }
 
-async function sendWithLock(): Promise<SyncResult> {
-  // a trava do navegador impede que duas abas enviem os mesmos itens ao mesmo tempo
-  if ('locks' in navigator) return await navigator.locks.request('cashtracker-offline-queue', sendAll)
-  return await sendAll()
+// a trava do navegador impede que duas abas enviem os mesmos itens ao mesmo tempo, e que
+// um gasto seja alterado enquanto está sendo enviado
+async function withQueueLock<T>(task: () => T | Promise<T>): Promise<T> {
+  if ('locks' in navigator) return await navigator.locks.request('cashtracker-offline-queue', task)
+  return await task()
+}
+
+const sendWithLock = () => withQueueLock(sendAll)
+
+/** Altera um gasto que ainda não foi enviado. Devolve false se ele já saiu da fila. */
+export function editPending(localId: string, changes: NewExpense): Promise<boolean> {
+  return withQueueLock(() => {
+    if (!load().some((i) => i.localId === localId)) return false
+    // sem o motivo da recusa: o gasto corrigido volta a ser enviado
+    update((list) => list.map((i) => (i.localId === localId ? { ...changes, localId } : i)))
+    return true
+  })
+}
+
+/** Exclui um gasto que ainda não foi enviado. Devolve false se ele já saiu da fila. */
+export function removePending(localId: string): Promise<boolean> {
+  return withQueueLock(() => {
+    if (!load().some((i) => i.localId === localId)) return false
+    discard(localId)
+    return true
+  })
 }
 
 async function sendAll(): Promise<SyncResult> {

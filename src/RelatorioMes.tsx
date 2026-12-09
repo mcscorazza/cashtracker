@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from './supabaseClient'
 import ErrorCard from './ErrorCard'
+import { SavedExpenseEditor } from './ExpenseEditor'
+import ExpenseRow from './ExpenseRow'
 
 const DEFAULT_LIMIT_WARNING = 1500
 const DEFAULT_LIMIT_DANGER = 2000
@@ -13,9 +15,11 @@ function getLimits() {
 }
 
 type Expense = {
+  id: string
   amount: number
   description: string
   expense_date: string
+  category_id: string | null
   categories: { name: string; icon: string } | null
 }
 
@@ -33,10 +37,10 @@ export default function RelatorioMes() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [reloadKey, setReloadKey] = useState(0)
+  const [editing, setEditing] = useState<Expense | null>(null)
 
   useEffect(() => {
     async function fetchData() {
-      setLoading(true)
       setError('')
 
       const hoje = new Date()
@@ -50,7 +54,7 @@ export default function RelatorioMes() {
       const [expRes, catRes, planRes] = await Promise.all([
         supabase
           .from('cash_expenses')
-          .select('amount, description, expense_date, categories:cash_categories(name, icon)')
+          .select('id, amount, description, expense_date, category_id, categories:cash_categories(name, icon)')
           .gte('expense_date', startOfMonth)
           .lte('expense_date', endOfMonth)
           .order('expense_date', { ascending: false }),
@@ -94,7 +98,7 @@ export default function RelatorioMes() {
   }, [reloadKey])
 
   if (loading) return <p style={{ textAlign: 'center' }}>Carregando detalhamento...</p>
-  if (error) return <ErrorCard message={error} onRetry={() => setReloadKey((k) => k + 1)} />
+  if (error) return <ErrorCard message={error} onRetry={() => { setLoading(true); setReloadKey((k) => k + 1) }} />
 
   const getCorDoTotal = (total: number) => {
     const { warning, danger } = getLimits()
@@ -172,18 +176,9 @@ export default function RelatorioMes() {
                     </div>
 
                     <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
-                      {group.items.map((item, index) => {
-                        const [, mes, dia] = item.expense_date.split('-')
-                        return (
-                          <li key={index} style={{ display: 'flex', justifyContent: 'space-between', padding: '0.8rem 1rem', borderTop: '1px solid var(--border-color)' }}>
-                            <div style={{ display: 'flex', flexDirection: 'column' }}>
-                              <span style={{ fontSize: '0.9rem' }}>{item.description || 'Sem descrição'}</span>
-                              <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{dia}/{mes}</span>
-                            </div>
-                            <span style={{ fontSize: '1rem' }}>R$ {Number(item.amount).toFixed(2).replace('.', ',')}</span>
-                          </li>
-                        )
-                      })}
+                      {group.items.map((item) => (
+                        <ExpenseRow key={item.id} expense={item} onClick={() => setEditing(item)} />
+                      ))}
                     </ul>
 
                   </div>
@@ -193,6 +188,13 @@ export default function RelatorioMes() {
         )}
       </div>
 
+      {editing && (
+        <SavedExpenseEditor
+          expense={editing}
+          onChanged={() => setReloadKey((k) => k + 1)}
+          onClose={() => setEditing(null)}
+        />
+      )}
     </div>
   )
 }
