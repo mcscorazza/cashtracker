@@ -11,6 +11,18 @@ import type { PendingExpense, SavedExpense } from './lib/offlineQueue'
 
 type Category = { id: string; name: string; icon: string }
 
+// cópia das categorias no aparelho: sem elas a tela não tem botões para lançar sem internet
+const CATEGORIES_KEY = 'ct_categories'
+
+function cachedCategories(): Category[] {
+  try {
+    const list: unknown = JSON.parse(localStorage.getItem(CATEGORIES_KEY) ?? '[]')
+    return Array.isArray(list) ? list : []
+  } catch {
+    return []
+  }
+}
+
 const todayStr = () => dateStr(new Date())
 const money = (v: number) => `R$ ${Number(v).toFixed(2).replace('.', ',')}`
 
@@ -76,7 +88,7 @@ function ExpenseLine({ icon, date, label, amount }: { icon: string; date: string
 }
 
 export default function Home() {
-  const [categories, setCategories] = useState<Category[]>([])
+  const [categories, setCategories] = useState(cachedCategories)
   const [recentExpenses, setRecentExpenses] = useState<SavedExpense[]>([])
   const [cents, setCents] = useState(0)
   const [description, setDescription] = useState('')
@@ -92,8 +104,16 @@ export default function Home() {
   useEffect(() => {
     async function fetchCategories() {
       const { data, error } = await supabase.from('cash_categories').select('*').order('name')
-      if (data) setCategories(data)
-      if (error) toast('Erro ao carregar categorias: ' + error.message, 'error')
+      if (data) {
+        setCategories(data)
+        try {
+          localStorage.setItem(CATEGORIES_KEY, JSON.stringify(data))
+        } catch {
+          // sem espaço: a tela funciona, só não fica disponível sem internet
+        }
+      }
+      // com a cópia na tela, a falha não atrapalha o lançamento
+      if (error && cachedCategories().length === 0) toast('Erro ao carregar categorias: ' + error.message, 'error')
     }
 
     async function fetchRecentExpenses() {

@@ -136,6 +136,11 @@ async function sendAll(): Promise<SyncResult> {
     if (!item) return { sent, offline: false }
     tried.add(item.localId)
 
+    // com o token vencido e ainda não renovado, o envio iria com a chave anônima e o
+    // servidor recusaria o gasto: melhor continuar esperando
+    const { data: { session } } = await supabase.auth.getSession()
+    if (!session) return { sent, offline: true }
+
     const timeout = new AbortController()
     const timer = setTimeout(() => timeout.abort(), SEND_TIMEOUT_MS)
     const { data, error, status } = await supabase

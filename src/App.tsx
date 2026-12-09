@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import type { CSSProperties } from 'react'
 import { HashRouter, Routes, Route, NavLink, Navigate } from 'react-router-dom'
-import type { Session } from '@supabase/supabase-js'
+import { isAuthRetryableFetchError } from '@supabase/supabase-js'
 import { supabase } from './supabaseClient'
 import Home from './Home'
 import Configuracoes from './Configuracoes'
@@ -24,22 +24,38 @@ function tabStyle(isActive: boolean, size: CSSProperties): CSSProperties {
   }
 }
 
+// Quem está logado neste aparelho. Sem internet o supabase-js não consegue renovar o
+// token vencido e responde "sem sessão", então o app precisa lembrar disso sozinho.
+const USER_KEY = 'ct_user_id'
+
 export default function App() {
-  const [session, setSession] = useState<Session | null>(null)
-  const [loading, setLoading] = useState(true)
+  const [userId, setUserId] = useState(() => localStorage.getItem(USER_KEY))
+  // quem já estava logado vê a tela de lançamento na hora, sem esperar o servidor
+  const [loading, setLoading] = useState(() => localStorage.getItem(USER_KEY) === null)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const online = useOnline()
-  const userId = session?.user.id
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session)
+    const remember = (id: string) => {
+      localStorage.setItem(USER_KEY, id)
+      setUserId(id)
+    }
+    const forget = () => {
+      localStorage.removeItem(USER_KEY)
+      setUserId(null)
+    }
+
+    supabase.auth.getSession().then(({ data: { session }, error }) => {
+      if (session) remember(session.user.id)
+      // falha de rede ao renovar o token não é logout
+      else if (!isAuthRetryableFetchError(error)) forget()
       setLoading(false)
     })
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setSession(session)
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (session) remember(session.user.id)
+      else if (event === 'SIGNED_OUT') forget()
     })
 
     return () => subscription.unsubscribe()
@@ -58,7 +74,13 @@ export default function App() {
     sync()
     window.addEventListener('online', sync)
     document.addEventListener('visibilitychange', onVisible)
+    // token renovado depois que a conexão voltou
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
+      // fora do callback: chamar o supabase aqui dentro pode travar
+      if (event === 'TOKEN_REFRESHED') setTimeout(sync, 0)
+    })
     return () => {
+      subscription.unsubscribe()
       window.removeEventListener('online', sync)
       document.removeEventListener('visibilitychange', onVisible)
     }
@@ -71,7 +93,7 @@ export default function App() {
 
   if (loading) return <div>Carregando...</div>
 
-  if (!session) {
+  if (!userId) {
     return (
       <div style={{ padding: '4rem', maxWidth: '400px', margin: '0 auto' }}>
         <h2>Acesso Restrito</h2>
