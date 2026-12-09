@@ -45,6 +45,24 @@ input:focus {
   border-color: var(--accent-color);
 }
 
+/* No iPhone o campo de data tem largura própria e passa da borda; sem a aparência
+   nativa ele respeita o width. A altura mínima evita que ele encolha. */
+input[type="date"] {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 3rem;
+}
+
+/* o Safari centraliza a data por padrão */
+input[type="date"]::-webkit-date-and-time-value {
+  text-align: left;
+  margin: 0;
+}
+
 /* Padronização de Botões */
 button {
   background-color: var(--surface-color);
