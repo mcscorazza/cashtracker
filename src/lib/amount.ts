@@ -15,5 +15,22 @@ export function parseAmount(text: string): number | null {
   return Number.isFinite(n) ? Math.round((n + Number.EPSILON) * 100) / 100 : null
 }
 
-/** Número para exibir num campo de valor: 600.5 → "600,5". */
-export const amountToInput = (n: number) => String(n).replace('.', ',')
+/** Maior valor aceito nos campos de valor: R$ 9.999.999,99. */
+export const MAX_CENTS = 999_999_999
+
+/**
+ * Texto digitado → centavos, como nos apps de banco: só os dígitos contam,
+ * então "1234" e "R$ 12,345" (um dígito a mais) viram 1234 e 12345.
+ * Retorna null se passar de MAX_CENTS.
+ */
+export function centsFromDigits(text: string): number | null {
+  const cents = Number(text.replace(/\D/g, '') || '0')
+  return cents <= MAX_CENTS ? cents : null
+}
+
+/** Reais → centavos inteiros: 12.34 → 1234. */
+export const toCents = (amount: number) => Math.round(amount * 100)
+
+/** Centavos → "R$ 12,34". */
+export const formatCents = (cents: number) =>
+  (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })

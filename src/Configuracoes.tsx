@@ -149,13 +149,13 @@ export default function Configuracoes() {
       <form onSubmit={handleSaveLimits} style={{ display: 'flex', flexDirection: 'column', gap: '1rem', padding: '1rem', background: 'var(--surface-color)', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
         <h3>Limites de Gasto</h3>
         <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-          Defina os valores que ativam o alerta amarelo e o vermelho nos relatórios.
+          Defina os valores que ativam o alerta laranja e o vermelho nos relatórios.
         </p>
         <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-          <span style={{ fontSize: '1.2rem' }}>🟡</span>
+          <span style={{ fontSize: '1.2rem' }}>🟠</span>
           <input
             type="number"
-            placeholder="Limite amarelo"
+            placeholder="Limite laranja"
             value={limitWarning}
             onChange={(e) => setLimitWarning(e.target.value)}
             required

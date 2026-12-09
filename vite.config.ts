@@ -25,8 +25,8 @@ export default defineConfig({
         short_name: "Gastos",
         description: "Meu app pessoal de controle financeiro",
         lang: "pt-BR",
-        theme_color: "#282a36",
-        background_color: "#282a36",
+        theme_color: "#0f172a",
+        background_color: "#0f172a",
         display: "standalone",
         icons: [
           {

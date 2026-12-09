@@ -3,7 +3,7 @@ import type { CSSProperties } from 'react'
 import { supabase } from './supabaseClient'
 import { toast } from './Toast'
 import { dateStr } from './dash/utils'
-import { parseAmount } from './lib/amount'
+import MoneyInput from './MoneyInput'
 import {
   SAVED_EXPENSE_COLUMNS, SYNCED_EVENT, discard, enqueue, queueStatus, syncQueue, useOnline, usePendingExpenses,
 } from './lib/offlineQueue'
@@ -78,7 +78,7 @@ function ExpenseLine({ icon, date, label, amount }: { icon: string; date: string
 export default function Home() {
   const [categories, setCategories] = useState<Category[]>([])
   const [recentExpenses, setRecentExpenses] = useState<SavedExpense[]>([])
-  const [amount, setAmount] = useState('')
+  const [cents, setCents] = useState(0)
   const [description, setDescription] = useState('')
   const [expenseDate, setExpenseDate] = useState(todayStr)
   const [showDatePicker, setShowDatePicker] = useState(false)
@@ -118,22 +118,21 @@ export default function Home() {
   }, [])
 
   const handleSaveExpense = async (categoryId: string) => {
-    const value = parseAmount(amount)
-    if (value === null || value <= 0) {
+    if (cents <= 0) {
       toast('Informe um valor maior que zero.', 'error')
       return
     }
 
     let localId: string
     try {
-      localId = enqueue({ amount: value, description: description.trim(), category_id: categoryId, expense_date: expenseDate })
+      localId = enqueue({ amount: cents / 100, description: description.trim(), category_id: categoryId, expense_date: expenseDate })
     } catch {
       toast('Não foi possível guardar o gasto. Tente de novo.', 'error')
       return
     }
 
     // o gasto já está guardado no celular, então o formulário pode ser limpo antes do envio
-    setAmount('')
+    setCents(0)
     setDescription('')
     setExpenseDate(todayStr())
     setShowDatePicker(false)
@@ -185,14 +184,10 @@ export default function Home() {
       )}
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginTop: '1rem' }}>
-        <input
-          type="text"
-          inputMode="decimal"
-          autoComplete="off"
+        <MoneyInput
           aria-label="Valor"
-          placeholder="0,00"
-          value={amount}
-          onChange={(e) => setAmount(e.target.value.replace(/[^\d.,]/g, ''))}
+          cents={cents}
+          onCentsChange={setCents}
           style={{ fontSize: '2.5rem', padding: '0.75rem', textAlign: 'center', borderRadius: '8px' }}
         />
       </div>
@@ -270,7 +265,7 @@ export default function Home() {
 
       {(pending.length > 0 || recentExpenses.length > 0) && (
         <div style={{ marginTop: '0.5rem' }}>
-          <h4 style={{ margin: '0 0 0.5rem 0', fontSize: '0.85rem', color: 'var(--text-muted)', fontWeight: 'normal' }}>
+          <h4 style={{ margin: '0 0 0.5rem 0', fontSize: '0.85rem', color: 'var(--accent-color)' }}>
             Últimos lançamentos
           </h4>
           <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>

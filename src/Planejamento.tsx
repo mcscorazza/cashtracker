@@ -1,7 +1,8 @@
 import { useState, useEffect, useCallback } from 'react'
 import { supabase } from './supabaseClient'
 import { toast } from './Toast'
-import { amountToInput, parseAmount } from './lib/amount'
+import MoneyInput from './MoneyInput'
+import { formatCents, toCents } from './lib/amount'
 
 type Category = { id: string; name: string; icon: string }
 
@@ -19,7 +20,8 @@ export default function Planejamento() {
   const [year, setYear] = useState(initYear)
   const [month, setMonth] = useState(initMonth)
   const [categories, setCategories] = useState<Category[]>([])
-  const [amounts, setAmounts] = useState<Record<string, string>>({})
+  // valor planejado de cada categoria, em centavos
+  const [amounts, setAmounts] = useState<Record<string, number>>({})
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
 
@@ -34,13 +36,13 @@ export default function Planejamento() {
     if (planRes.error) { toast('Erro ao carregar planejamento: ' + planRes.error.message, 'error'); setLoading(false); return }
 
     const cats: Category[] = catRes.data ?? []
-    const planMap: Record<string, string> = {}
+    const planMap: Record<string, number> = {}
     for (const p of planRes.data ?? []) {
-      planMap[p.category_id] = amountToInput(Number(p.planned_amount))
+      planMap[p.category_id] = toCents(Number(p.planned_amount))
     }
-    // Garante que todas as categorias tenham uma entrada (vazia se não planejada)
+    // Garante que todas as categorias tenham uma entrada (zero se não planejada)
     for (const c of cats) {
-      if (!planMap[c.id]) planMap[c.id] = ''
+      planMap[c.id] ??= 0
     }
 
     setCategories(cats)
@@ -59,8 +61,8 @@ export default function Planejamento() {
     setYear(y)
   }
 
-  const planned = (categoryId: string) => parseAmount(amounts[categoryId] ?? '') ?? 0
-  const total = Object.values(amounts).reduce((s, v) => s + (parseAmount(v) ?? 0), 0)
+  const planned = (categoryId: string) => (amounts[categoryId] ?? 0) / 100
+  const totalCents = Object.values(amounts).reduce((s, c) => s + c, 0)
 
   const handleSave = async () => {
     setSaving(true)
@@ -113,28 +115,21 @@ export default function Planejamento() {
               <div key={cat.id} style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.75rem 1rem', background: 'var(--surface-color)', borderRadius: '10px', border: '1px solid var(--border-color)' }}>
                 <span style={{ fontSize: '1.4rem', width: '2rem', textAlign: 'center' }}>{cat.icon}</span>
                 <span style={{ flex: 1, fontSize: '0.95rem' }}>{cat.name}</span>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
-                  <span style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>R$</span>
-                  <input
-                    type="text"
-                    inputMode="decimal"
-                    autoComplete="off"
-                    aria-label={`Valor planejado para ${cat.name}`}
-                    placeholder="0"
-                    value={amounts[cat.id] ?? ''}
-                    onChange={(e) => setAmounts((prev) => ({ ...prev, [cat.id]: e.target.value.replace(/[^\d.,]/g, '') }))}
-                    style={{ width: '90px', padding: '0.4rem', borderRadius: '6px', fontSize: '1rem', textAlign: 'right' }}
-                  />
-                </div>
+                <MoneyInput
+                  aria-label={`Valor planejado para ${cat.name}`}
+                  cents={amounts[cat.id] ?? 0}
+                  onCentsChange={(c) => setAmounts((prev) => ({ ...prev, [cat.id]: c }))}
+                  style={{ width: '8.5rem', padding: '0.4rem', borderRadius: '6px', fontSize: '1rem', textAlign: 'right' }}
+                />
               </div>
             ))}
           </div>
 
           {/* Total */}
-          {total > 0 && (
+          {totalCents > 0 && (
             <div style={{ display: 'flex', justifyContent: 'space-between', padding: '0.75rem 1rem', borderRadius: '10px', border: '1px solid var(--accent-color)', background: 'var(--surface-color)' }}>
               <span style={{ fontWeight: 'bold' }}>Total planejado</span>
-              <span style={{ fontWeight: 'bold' }}>R$ {total.toFixed(2).replace('.', ',')}</span>
+              <span style={{ fontWeight: 'bold' }}>{formatCents(totalCents)}</span>
             </div>
           )}
 
