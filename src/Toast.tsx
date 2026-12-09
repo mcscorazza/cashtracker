@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 
-export function toast(message: string, type: 'success' | 'error' = 'success') {
+export function toast(message: string, type: 'success' | 'warning' | 'error' = 'success') {
   window.dispatchEvent(new CustomEvent('show-toast', { detail: { message, type } }))
 }
 
@@ -35,7 +35,9 @@ export default function Toast() {
       bottom: '30px',
       left: '50%',
       transform: 'translateX(-50%)',
-      backgroundColor: toastData.type === 'error' ? 'var(--danger-color)' : 'var(--success-color)',
+      backgroundColor: toastData.type === 'error' ? 'var(--danger-color)'
+        : toastData.type === 'warning' ? 'var(--warning-color)'
+        : 'var(--success-color)',
       color: 'var(--bg-color)',
       padding: '0.8rem 1.5rem',
       borderRadius: '30px',

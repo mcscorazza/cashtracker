@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from './supabaseClient'
+import ErrorCard from './ErrorCard'
 
 const DEFAULT_LIMIT_WARNING = 1500
 const DEFAULT_LIMIT_DANGER = 2000
@@ -30,10 +31,13 @@ export default function RelatorioMes() {
   const [totalMonth, setTotalMonth] = useState(0)
   const [totalPlanned, setTotalPlanned] = useState(0)
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [reloadKey, setReloadKey] = useState(0)
 
   useEffect(() => {
     async function fetchData() {
       setLoading(true)
+      setError('')
 
       const hoje = new Date()
       const ano = hoje.getFullYear()
@@ -54,7 +58,8 @@ export default function RelatorioMes() {
         supabase.from('cash_monthly_plans').select('category_id, planned_amount').eq('year', ano).eq('month', mes),
       ])
 
-      if (expRes.error) { console.error(expRes.error); setLoading(false); return }
+      const failed = expRes.error ?? catRes.error ?? planRes.error
+      if (failed) { setError(failed.message); setLoading(false); return }
 
       // Monta mapa category_id → planned_amount
       const catIdToName: Record<string, string> = {}
@@ -86,9 +91,10 @@ export default function RelatorioMes() {
     }
 
     fetchData()
-  }, [])
+  }, [reloadKey])
 
   if (loading) return <p style={{ textAlign: 'center' }}>Carregando detalhamento...</p>
+  if (error) return <ErrorCard message={error} onRetry={() => setReloadKey((k) => k + 1)} />
 
   const getCorDoTotal = (total: number) => {
     const { warning, danger } = getLimits()

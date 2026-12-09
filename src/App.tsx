@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
-import { HashRouter, Routes, Route, Link } from 'react-router-dom'
+import type { CSSProperties } from 'react'
+import { HashRouter, Routes, Route, NavLink, Navigate } from 'react-router-dom'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from './supabaseClient'
 import Home from './Home'
@@ -9,12 +10,27 @@ import RelatorioMes from './RelatorioMes'
 import Planejamento from './Planejamento'
 import Toast from './Toast'
 import { toast } from './Toast'
+import { syncQueue, useOnline } from './lib/offlineQueue'
+
+function tabStyle(isActive: boolean, size: CSSProperties): CSSProperties {
+  return {
+    ...size,
+    textDecoration: 'none',
+    fontWeight: 'bold',
+    textAlign: 'center',
+    padding: '5px',
+    borderBottom: isActive ? '2px solid var(--accent-color)' : '1px solid var(--text-muted)',
+    ...(isActive ? { color: 'var(--accent-color)' } : {}),
+  }
+}
 
 export default function App() {
   const [session, setSession] = useState<Session | null>(null)
   const [loading, setLoading] = useState(true)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const online = useOnline()
+  const userId = session?.user.id
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -28,6 +44,25 @@ export default function App() {
 
     return () => subscription.unsubscribe()
   }, [])
+
+  // Envia os gastos guardados no celular: ao entrar, ao voltar para o app e quando a conexão volta
+  useEffect(() => {
+    if (!userId) return
+    const sync = async () => {
+      const { sent } = await syncQueue()
+      if (sent.length) toast(sent.length === 1 ? '1 gasto pendente enviado!' : `${sent.length} gastos pendentes enviados!`)
+    }
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') sync()
+    }
+    sync()
+    window.addEventListener('online', sync)
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      window.removeEventListener('online', sync)
+      document.removeEventListener('visibilitychange', onVisible)
+    }
+  }, [userId])
 
   const handleLogin = async () => {
     const { error } = await supabase.auth.signInWithPassword({ email, password })
@@ -71,23 +106,33 @@ export default function App() {
       <HashRouter>
         <div style={{ padding: '0.75rem', maxWidth: '400px', margin: '0 auto' }}>
 
-          <header style={{ display: 'flex', justifyContent: 'space-between', lineHeight: '1.5rem', alignItems: 'center', marginBottom: '0.5rem' }}>
+          <header style={{ display: 'flex', lineHeight: '1.5rem', alignItems: 'center', marginBottom: '0.5rem' }}>
             <h2>💱 Corazza CashTracker</h2>
-            <button onClick={() => supabase.auth.signOut()} style={{ padding: '0.4rem' }}>Sair</button>
           </header>
 
-          {/* Barra de Navegação Simples */}
+          {/* Barra de navegação: a aba atual fica destacada */}
           <nav style={{ display: 'flex', justifyContent: 'space-around', gap: '0.5rem', marginBottom: '0.75rem', borderBottom: '1px solid var(--border-color)', paddingBottom: '0.5rem' }}>
-            <Link to="/" style={{ textDecoration: 'none', fontWeight: 'bold', borderBottom: '1px solid var(--text-muted)', flex: 1, textAlign: 'center', padding: '5px' }}>Início</Link>
-            <Link to="/relatorio" style={{ textDecoration: 'none', fontWeight: 'bold', borderBottom: '1px solid var(--text-muted)', flex: 1, textAlign: 'center', padding: '5px' }}>Relatório</Link>
-            <Link to="/planejamento" style={{ textDecoration: 'none', fontWeight: 'bold', borderBottom: '1px solid var(--text-muted)', flex: 1, textAlign: 'center', padding: '5px' }}>Planejar</Link>
-            <Link to="/configuracoes" style={{ textDecoration: 'none', fontWeight: 'bold', borderBottom: '1px solid var(--text-muted)', width: '20px', textAlign: 'center', padding: '5px' }}>⚙</Link>
+            <NavLink to="/" end style={({ isActive }) => tabStyle(isActive, { flex: 1 })}>Início</NavLink>
+            <NavLink to="/relatorio" style={({ isActive }) => tabStyle(isActive, { flex: 1 })}>Relatório</NavLink>
+            <NavLink to="/planejamento" style={({ isActive }) => tabStyle(isActive, { flex: 1 })}>Planejar</NavLink>
+            <NavLink to="/configuracoes" aria-label="Configurações" style={({ isActive }) => tabStyle(isActive, { width: '20px' })}>⚙</NavLink>
           </nav>
+
+          {!online && (
+            <div style={{
+              marginBottom: '0.75rem', padding: '0.6rem 0.8rem', borderRadius: '8px',
+              border: '1px solid var(--warning-color)', background: 'var(--surface-color)',
+              color: 'var(--warning-color)', fontSize: '0.85rem', textAlign: 'center'
+            }}>
+              Sem internet. Gastos novos ficam guardados no celular, e os relatórios podem estar desatualizados.
+            </div>
+          )}
 
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/relatorio" element={<Relatorio />} />
-            <Route path="/relatorio-mes" element={<RelatorioMes />} />
+            <Route path="/relatorio/mes" element={<RelatorioMes />} />
+            <Route path="/relatorio-mes" element={<Navigate to="/relatorio/mes" replace />} />
             <Route path="/planejamento" element={<Planejamento />} />
             <Route path="/configuracoes" element={<Configuracoes />} />
           </Routes>

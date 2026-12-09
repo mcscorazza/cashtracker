@@ -24,6 +24,7 @@ export default defineConfig({
         name: "Controle de Gastos",
         short_name: "Gastos",
         description: "Meu app pessoal de controle financeiro",
+        lang: "pt-BR",
         theme_color: "#282a36",
         background_color: "#282a36",
         display: "standalone",
@@ -50,6 +51,8 @@ export default defineConfig({
             handler: "NetworkFirst",
             options: {
               cacheName: "supabase-api-cache",
+              // com sinal fraco, usa a última resposta salva depois de 5 s em vez de esperar indefinidamente
+              networkTimeoutSeconds: 5,
               expiration: {
                 maxEntries: 50,
                 maxAgeSeconds: 60 * 60 * 24 * 7,

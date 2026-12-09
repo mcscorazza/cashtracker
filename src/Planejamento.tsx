@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { supabase } from './supabaseClient'
 import { toast } from './Toast'
+import { amountToInput, parseAmount } from './lib/amount'
 
 type Category = { id: string; name: string; icon: string }
 
@@ -35,7 +36,7 @@ export default function Planejamento() {
     const cats: Category[] = catRes.data ?? []
     const planMap: Record<string, string> = {}
     for (const p of planRes.data ?? []) {
-      planMap[p.category_id] = String(p.planned_amount)
+      planMap[p.category_id] = amountToInput(Number(p.planned_amount))
     }
     // Garante que todas as categorias tenham uma entrada (vazia se não planejada)
     for (const c of cats) {
@@ -58,7 +59,8 @@ export default function Planejamento() {
     setYear(y)
   }
 
-  const total = Object.values(amounts).reduce((s, v) => s + (parseFloat(v) || 0), 0)
+  const planned = (categoryId: string) => parseAmount(amounts[categoryId] ?? '') ?? 0
+  const total = Object.values(amounts).reduce((s, v) => s + (parseAmount(v) ?? 0), 0)
 
   const handleSave = async () => {
     setSaving(true)
@@ -67,7 +69,7 @@ export default function Planejamento() {
         year,
         month,
         category_id: c.id,
-        planned_amount: parseFloat(amounts[c.id] || '0') || 0,
+        planned_amount: planned(c.id),
       }))
       .filter((r) => r.planned_amount > 0)
 
@@ -83,7 +85,7 @@ export default function Planejamento() {
     const { error } = await supabase.from('cash_monthly_plans').upsert(rows, { onConflict: 'year,month,category_id' })
 
     // Remove categorias que foram zeradas mas tinham plano antes
-    const zeroIds = categories.filter((c) => !(parseFloat(amounts[c.id] || '0') > 0)).map((c) => c.id)
+    const zeroIds = categories.filter((c) => !(planned(c.id) > 0)).map((c) => c.id)
     if (zeroIds.length > 0) {
       await supabase.from('cash_monthly_plans').delete().eq('year', year).eq('month', month).in('category_id', zeroIds)
     }
@@ -114,13 +116,14 @@ export default function Planejamento() {
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
                   <span style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>R$</span>
                   <input
-                    type="number"
-                    min="0"
-                    step="0.01"
+                    type="text"
+                    inputMode="decimal"
+                    autoComplete="off"
+                    aria-label={`Valor planejado para ${cat.name}`}
                     placeholder="0"
                     value={amounts[cat.id] ?? ''}
-                    onChange={(e) => setAmounts((prev) => ({ ...prev, [cat.id]: e.target.value }))}
-                    style={{ width: '90px', padding: '0.4rem', borderRadius: '6px', fontSize: '0.95rem', textAlign: 'right' }}
+                    onChange={(e) => setAmounts((prev) => ({ ...prev, [cat.id]: e.target.value.replace(/[^\d.,]/g, '') }))}
+                    style={{ width: '90px', padding: '0.4rem', borderRadius: '6px', fontSize: '1rem', textAlign: 'right' }}
                   />
                 </div>
               </div>

@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from './supabaseClient'
 import { dateStr } from './dash/utils'
+import ErrorCard from './ErrorCard'
 
 const DEFAULT_LIMIT_WARNING = 1500
 const DEFAULT_LIMIT_DANGER = 2000
@@ -44,10 +45,13 @@ export default function Relatorio() {
   const [totalWeek, setTotalWeek] = useState(0)
   const [loading, setLoading] = useState(true)
   const [expandedCategory, setExpandedCategory] = useState<string | null>(null)
+  const [error, setError] = useState('')
+  const [reloadKey, setReloadKey] = useState(0)
 
   useEffect(() => {
     async function fetchWeeklyExpenses() {
       setLoading(true)
+      setError('')
 
       const inicioSemana = mondayOf(new Date())
       const fimSemana = addDays(inicioSemana, 6)
@@ -62,7 +66,7 @@ export default function Relatorio() {
         .order('expense_date', { ascending: false })
 
       if (error) {
-        console.error('Erro ao buscar despesas:', error)
+        setError(error.message)
         setLoading(false)
         return
       }
@@ -97,9 +101,10 @@ export default function Relatorio() {
     }
 
     fetchWeeklyExpenses()
-  }, [])
+  }, [reloadKey])
 
   if (loading) return <p>Carregando relatório...</p>
+  if (error) return <ErrorCard message={error} onRetry={() => setReloadKey((k) => k + 1)} />
 
   const getCorDoTotal = (total: number) => {
     const { warning, danger } = getLimits()
@@ -170,7 +175,7 @@ export default function Relatorio() {
         )}
       </div>
       <Link
-        to="/relatorio-mes"
+        to="/relatorio/mes"
         style={{
           display: 'block',
           textAlign: 'center',

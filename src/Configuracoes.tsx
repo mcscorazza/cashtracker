@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { supabase } from './supabaseClient'
 import { toast } from './Toast'
+import { usePendingExpenses } from './lib/offlineQueue'
 
 type Category = {
   id: string
@@ -21,6 +22,7 @@ export default function Configuracoes() {
   const [limitDanger, setLimitDanger] = useState(
     () => localStorage.getItem('ct_limit_danger') || '2000'
   )
+  const pending = usePendingExpenses()
 
   useEffect(() => {
     fetchCategories()
@@ -81,6 +83,16 @@ export default function Configuracoes() {
     } else {
       setNewPassword('')
       toast('Senha atualizada com sucesso!')
+    }
+  }
+
+  function handleSignOut() {
+    const aviso = pending.length === 0 ? ''
+      : pending.length === 1
+        ? '\n\n1 gasto aguardando envio continua guardado neste aparelho e será enviado quando você entrar de novo.'
+        : `\n\n${pending.length} gastos aguardando envio continuam guardados neste aparelho e serão enviados quando você entrar de novo.`
+    if (window.confirm(`Sair da conta? Para entrar de novo você vai precisar do e-mail e da senha.${aviso}`)) {
+      supabase.auth.signOut()
     }
   }
 
@@ -190,6 +202,18 @@ export default function Configuracoes() {
           </button>
         </div>
       </form>
+
+      {/* Sair fica aqui, longe do topo, para não ser tocado sem querer */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', padding: '1rem', background: 'var(--surface-color)', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
+        <h3>Conta</h3>
+        <button
+          type="button"
+          onClick={handleSignOut}
+          style={{ padding: '0.75rem', borderRadius: '8px', background: 'transparent', color: 'var(--danger-color)', borderColor: 'var(--danger-color)' }}
+        >
+          Sair da conta
+        </button>
+      </div>
 
     </div>
   )
