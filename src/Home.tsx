@@ -5,6 +5,8 @@ import { toast } from './Toast'
 import { dateStr } from './dash/utils'
 import MoneyInput from './MoneyInput'
 import ExpenseEditor, { SavedExpenseEditor } from './ExpenseEditor'
+import BudgetBar from './BudgetBar'
+import { useMonthBudget } from './lib/budget'
 import { useCategories } from './lib/categories'
 import {
   SAVED_EXPENSE_COLUMNS, SYNCED_EVENT, discard, editPending, enqueue, queueStatus, removePending, syncQueue, useOnline,
@@ -103,6 +105,7 @@ export default function Home() {
 
   const today = todayStr()
   const isPastDate = expenseDate !== today
+  const budget = useMonthBudget(today.slice(0, 7), pending)
 
   useEffect(() => {
     async function fetchRecentExpenses() {
@@ -171,6 +174,7 @@ export default function Home() {
   // lançamento já enviado: atualiza a lista sem buscar tudo de novo
   const applyChange = (id: string, saved: SavedExpense | null) => {
     setRecentExpenses((prev) => prev.flatMap((e) => (String(e.id) !== String(id) ? [e] : saved ? [saved] : [])))
+    budget.refresh()
   }
 
   const savePending = (localId: string) => async (changes: NewExpense) => {
@@ -287,6 +291,7 @@ export default function Home() {
             >
               <span style={{ fontSize: '2rem' }}>{cat.icon}</span>
               <span style={{ fontSize: '0.65rem', marginTop: '0.5rem', textAlign: 'center' }}>{cat.name}</span>
+              <BudgetBar category={cat.name} used={budget.usage[cat.id]} />
             </button>
           ))}
         </div>
