@@ -15,7 +15,7 @@ export default function BudgetBar({ category, used }: Props) {
       aria-label={planned ? `Consumo do planejado em ${category}` : undefined}
       aria-valuenow={planned ? Math.round(used * 100) : undefined}
       style={{
-        display: 'block', width: '100%', height: '5px', marginTop: '0.5rem', borderRadius: '99px', overflow: 'hidden',
+        display: 'block', width: '100%', height: '4px', marginTop: '0.3rem', borderRadius: '99px', overflow: 'hidden',
         background: planned ? 'var(--border-color)' : 'transparent',
       }}
     >

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
-import type { CSSProperties } from 'react'
-import { HashRouter, Routes, Route, NavLink, Navigate } from 'react-router-dom'
+import { HashRouter, Routes, Route, Navigate } from 'react-router-dom'
+import AppHeader from './AppHeader'
 import { isAuthRetryableFetchError } from '@supabase/supabase-js'
 import { supabase } from './supabaseClient'
 import Home from './Home'
@@ -11,18 +11,6 @@ import Planejamento from './Planejamento'
 import Toast from './Toast'
 import { toast } from './Toast'
 import { syncQueue, useOnline } from './lib/offlineQueue'
-
-function tabStyle(isActive: boolean, size: CSSProperties): CSSProperties {
-  return {
-    ...size,
-    textDecoration: 'none',
-    fontWeight: 'bold',
-    textAlign: 'center',
-    padding: '5px',
-    borderBottom: isActive ? '2px solid var(--accent-color)' : '1px solid var(--text-muted)',
-    ...(isActive ? { color: 'var(--accent-color)' } : {}),
-  }
-}
 
 // Quem está logado neste aparelho. Sem internet o supabase-js não consegue renovar o
 // token vencido e responde "sem sessão", então o app precisa lembrar disso sozinho.
@@ -126,27 +114,17 @@ export default function App() {
   return (
     <>
       <HashRouter>
-        <div style={{ padding: '0.75rem', maxWidth: '400px', margin: '0 auto' }}>
+        <div style={{ padding: '0.5rem 0.75rem', maxWidth: '400px', margin: '0 auto' }}>
 
-          <header style={{ display: 'flex', lineHeight: '1.5rem', alignItems: 'center', marginBottom: '0.5rem' }}>
-            <h2>💱 Corazza CashTracker</h2>
-          </header>
-
-          {/* Barra de navegação: a aba atual fica destacada */}
-          <nav style={{ display: 'flex', justifyContent: 'space-around', gap: '0.5rem', marginBottom: '0.75rem', borderBottom: '1px solid var(--border-color)', paddingBottom: '0.5rem' }}>
-            <NavLink to="/" end style={({ isActive }) => tabStyle(isActive, { flex: 1 })}>Início</NavLink>
-            <NavLink to="/relatorio" style={({ isActive }) => tabStyle(isActive, { flex: 1 })}>Relatório</NavLink>
-            <NavLink to="/planejamento" style={({ isActive }) => tabStyle(isActive, { flex: 1 })}>Planejar</NavLink>
-            <NavLink to="/configuracoes" aria-label="Configurações" style={({ isActive }) => tabStyle(isActive, { width: '20px' })}>⚙</NavLink>
-          </nav>
+          <AppHeader />
 
           {!online && (
             <div style={{
-              marginBottom: '0.75rem', padding: '0.6rem 0.8rem', borderRadius: '8px',
+              marginBottom: '0.5rem', padding: '0.35rem 0.6rem', borderRadius: '8px',
               border: '1px solid var(--warning-color)', background: 'var(--surface-color)',
-              color: 'var(--warning-color)', fontSize: '0.85rem', textAlign: 'center'
+              color: 'var(--warning-color)', fontSize: '0.75rem', textAlign: 'center'
             }}>
-              Sem internet. Gastos novos ficam guardados no celular, e os relatórios podem estar desatualizados.
+              Sem internet. Gastos ficam no celular; relatórios podem estar antigos.
             </div>
           )}
 

@@ -194,107 +194,103 @@ export default function Home() {
   }
 
   const catById = new Map(categories.map((c) => [c.id, c]))
-  const dateLabel = isPastDate
-    ? `📅 Data: ${describeDate(expenseDate)} · ${showDatePicker ? 'ocultar' : 'alterar'}`
-    : `📅 Hoje · ${showDatePicker ? 'ocultar' : 'lançar com outra data'}`
 
   return (
-    <div style={{ maxWidth: '400px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+    <div style={{ maxWidth: '400px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
 
       {pending.length > 0 && (
         <div style={{
           display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem',
-          padding: '0.6rem 0.8rem', borderRadius: '8px', border: '1px solid var(--warning-color)',
-          background: 'var(--surface-color)', fontSize: '0.9rem'
+          padding: '0.35rem 0.6rem', borderRadius: '8px', border: '1px solid var(--warning-color)',
+          background: 'var(--surface-color)', fontSize: '0.8rem'
         }}>
           <span>⏳ {pending.length === 1 ? '1 gasto aguardando envio' : `${pending.length} gastos aguardando envio`}</span>
           {online && (
-            <button type="button" onClick={sendNow} disabled={sending} style={{ padding: '0.4rem 0.7rem', borderRadius: '6px', whiteSpace: 'nowrap' }}>
+            <button type="button" onClick={sendNow} disabled={sending} style={{ padding: '0.3rem 0.6rem', borderRadius: '6px', whiteSpace: 'nowrap' }}>
               {sending ? 'Enviando...' : 'Enviar agora'}
             </button>
           )}
         </div>
       )}
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginTop: '1rem' }}>
-        <MoneyInput
-          aria-label="Valor"
-          cents={cents}
-          onCentsChange={setCents}
-          style={{ fontSize: '2.5rem', padding: '0.75rem', textAlign: 'center', borderRadius: '8px' }}
-        />
-      </div>
+      <MoneyInput
+        aria-label="Valor"
+        cents={cents}
+        onCentsChange={setCents}
+        style={{ fontSize: '2rem', padding: '0.4rem', textAlign: 'center', borderRadius: '8px' }}
+      />
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginTop: '1rem' }}>
+      {/* Descrição e data na mesma linha */}
+      <div style={{ display: 'flex', gap: '0.5rem' }}>
         <input
           type="text"
           placeholder="Descrição (opcional)"
           value={description}
           onChange={(e) => setDescription(e.target.value)}
-          style={{ padding: '0.8rem', borderRadius: '8px', fontSize: '1rem' }}
+          style={{ flex: 1, minWidth: 0, padding: '0.6rem 0.7rem', borderRadius: '8px', fontSize: '1rem' }}
         />
+        <button
+          type="button"
+          aria-label={isPastDate ? `Data: ${describeDate(expenseDate)}. Alterar` : 'Lançar com outra data'}
+          aria-expanded={showDatePicker}
+          onClick={() => setShowDatePicker(!showDatePicker)}
+          style={{
+            minWidth: '2.9rem', padding: '0 0.6rem', borderRadius: '8px', whiteSpace: 'nowrap',
+            fontSize: isPastDate ? '0.9rem' : '1.15rem',
+            ...(isPastDate ? { borderColor: 'var(--warning-color)', color: 'var(--warning-color)', fontWeight: 'bold' } : {}),
+          }}
+        >
+          📅{isPastDate && ` ${dayMonth(expenseDate)}`}
+        </button>
       </div>
 
-      {/* Data do lançamento: fica sempre visível quando não é hoje */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginBottom: '1rem' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
+      {/* Data diferente de hoje fica sempre à vista, para não lançar no dia errado sem perceber */}
+      {isPastDate && (
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', fontSize: '0.8rem', color: 'var(--warning-color)' }}>
+          <strong>Lançando em {describeDate(expenseDate)}</strong>
           <button
             type="button"
-            onClick={() => setShowDatePicker(!showDatePicker)}
+            onClick={() => { setExpenseDate(today); setShowDatePicker(false) }}
+            style={{ ...linkButtonStyle, padding: '0.25rem 0', fontSize: '0.8rem', color: 'var(--accent-color)', whiteSpace: 'nowrap' }}
+          >
+            Voltar para hoje
+          </button>
+        </div>
+      )}
+      {showDatePicker && (
+        <input
+          type="date"
+          aria-label="Data do gasto"
+          value={expenseDate}
+          max={today}
+          onChange={(e) => setExpenseDate(e.target.value || todayStr())}
+          style={{
+            padding: '0.5rem 0.7rem',
+            borderRadius: '8px',
+            fontSize: '1rem',
+            backgroundColor: 'var(--surface-color)',
+            color: 'var(--text-main)',
+            border: '1px solid var(--border-color)',
+            colorScheme: 'dark'
+          }}
+        />
+      )}
+
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.5rem', marginTop: '0.25rem' }}>
+        {categories.map((cat) => (
+          <button
+            key={cat.id}
+            onClick={() => handleSaveExpense(cat.id)}
             style={{
-              ...linkButtonStyle,
-              color: isPastDate ? 'var(--warning-color)' : 'var(--text-muted)',
-              fontWeight: isPastDate ? 'bold' : 'normal'
+              display: 'flex', flexDirection: 'column', alignItems: 'center', minWidth: 0,
+              padding: '0.45rem 0.5rem', borderRadius: '10px', cursor: 'pointer'
             }}
           >
-            {dateLabel}
+            <span style={{ fontSize: '1.6rem', lineHeight: 1.25 }}>{cat.icon}</span>
+            <span style={{ fontSize: '0.7rem', lineHeight: 1.3, textAlign: 'center' }}>{cat.name}</span>
+            <BudgetBar category={cat.name} used={budget.usage[cat.id]} />
           </button>
-          {isPastDate && (
-            <button
-              type="button"
-              onClick={() => { setExpenseDate(today); setShowDatePicker(false) }}
-              style={{ ...linkButtonStyle, fontSize: '0.85rem', color: 'var(--accent-color)', whiteSpace: 'nowrap' }}
-            >
-              Voltar para hoje
-            </button>
-          )}
-        </div>
-        {showDatePicker && (
-          <input
-            type="date"
-            value={expenseDate}
-            max={today}
-            onChange={(e) => setExpenseDate(e.target.value || todayStr())}
-            style={{
-              padding: '0.8rem',
-              borderRadius: '8px',
-              fontSize: '1rem',
-              backgroundColor: 'var(--surface-color)',
-              color: 'var(--text-main)',
-              border: '1px solid var(--border-color)',
-              colorScheme: 'dark'
-            }}
-          />
-        )}
-      </div>
-
-      <div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '1rem' }}>
-          {categories.map((cat) => (
-            <button
-              key={cat.id}
-              onClick={() => handleSaveExpense(cat.id)}
-              style={{
-                display: 'flex', flexDirection: 'column', alignItems: 'center',
-                padding: '1rem', borderRadius: '12px', cursor: 'pointer'
-              }}
-            >
-              <span style={{ fontSize: '2rem' }}>{cat.icon}</span>
-              <span style={{ fontSize: '0.65rem', marginTop: '0.5rem', textAlign: 'center' }}>{cat.name}</span>
-              <BudgetBar category={cat.name} used={budget.usage[cat.id]} />
-            </button>
-          ))}
-        </div>
+        ))}
       </div>
 
       {(pending.length > 0 || recentExpenses.length > 0) && (
