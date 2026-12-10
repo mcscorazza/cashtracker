@@ -196,7 +196,7 @@ export default function Home() {
   const catById = new Map(categories.map((c) => [c.id, c]))
 
   return (
-    <div style={{ maxWidth: '400px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+    <div style={{ maxWidth: '400px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
 
       {pending.length > 0 && (
         <div style={{
@@ -217,7 +217,7 @@ export default function Home() {
         aria-label="Valor"
         cents={cents}
         onCentsChange={setCents}
-        style={{ fontSize: '2rem', padding: '0.4rem', textAlign: 'center', borderRadius: '8px' }}
+        style={{ fontSize: '2.75rem', padding: '0.9rem 0.5rem', textAlign: 'center', borderRadius: '10px' }}
       />
 
       {/* Descrição e data na mesma linha */}
@@ -276,18 +276,18 @@ export default function Home() {
         />
       )}
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.5rem', marginTop: '0.25rem' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.75rem', marginTop: '0.25rem' }}>
         {categories.map((cat) => (
           <button
             key={cat.id}
             onClick={() => handleSaveExpense(cat.id)}
             style={{
-              display: 'flex', flexDirection: 'column', alignItems: 'center', minWidth: 0,
-              padding: '0.45rem 0.5rem', borderRadius: '10px', cursor: 'pointer'
+              display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minWidth: 0,
+              aspectRatio: '1', padding: '0.5rem 0.65rem', borderRadius: '12px', cursor: 'pointer'
             }}
           >
-            <span style={{ fontSize: '1.6rem', lineHeight: 1.25 }}>{cat.icon}</span>
-            <span style={{ fontSize: '0.7rem', lineHeight: 1.3, textAlign: 'center' }}>{cat.name}</span>
+            <span style={{ fontSize: '2.1rem', lineHeight: 1.25 }}>{cat.icon}</span>
+            <span style={{ fontSize: '0.75rem', lineHeight: 1.3, marginTop: '0.25rem', textAlign: 'center' }}>{cat.name}</span>
             <BudgetBar category={cat.name} used={budget.usage[cat.id]} />
           </button>
         ))}
