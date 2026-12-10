@@ -45,6 +45,16 @@ input:focus {
   border-color: var(--accent-color);
 }
 
+/* O app instalado no iPhone (iOS 26) desfoca o que fica logo abaixo da barra de status,
+   mesmo sem rolar. Só o iOS entende -webkit-touch-callout, então o Android não muda. */
+@supports (-webkit-touch-callout: none) {
+  @media (display-mode: standalone) {
+    .app-header {
+      padding-top: 1.5rem;
+    }
+  }
+}
+
 /* No iPhone o campo de data tem largura própria e passa da borda; sem a aparência
    nativa ele respeita o width. A altura mínima evita que ele encolha. */
 input[type="date"] {

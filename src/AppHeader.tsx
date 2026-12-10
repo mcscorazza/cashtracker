@@ -14,7 +14,7 @@ export default function AppHeader() {
   const close = () => setOpen(false)
 
   return (
-    <header style={{ position: 'relative', display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
+    <header className="app-header" style={{ position: 'relative', display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
       <Link to="/" onClick={close} style={{ color: 'inherit', textDecoration: 'none', fontWeight: 'bold', fontSize: '1.05rem' }}>
         💱 Corazza CashTracker
       </Link>
